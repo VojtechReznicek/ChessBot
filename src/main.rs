@@ -7,12 +7,15 @@ mod movespreloader;
 mod eval;
 mod search;
 mod zobrist;
+mod tt;
 
 use crate::board::GameState;
+use crate::tt::TranspositionTable;
 use crate::uci::get_input;
 
 
 fn main() {
+    let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);
     let args = std::env::args().collect::<Vec<String>>();
     let mut ascii_mode = false;
     for i in 1..args.len() {
@@ -29,7 +32,7 @@ fn main() {
         if input.is_empty() {
             continue;
         }
-        uci::parse_uci(&input, &mut board, ascii_mode);
+        uci::parse_uci(&input, &mut board, ascii_mode, &mut transposition_table);
     }
 }
 

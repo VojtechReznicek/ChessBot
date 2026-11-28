@@ -1,0 +1,72 @@
+use crate::movegen::Move;
+
+#[repr(u8)]
+#[derive(Clone, Copy)]
+pub enum NodeType{
+    Exact,
+    LowerBound,
+    UpperBound,
+}
+
+#[derive(Clone, Copy)]
+pub struct TTEntry{
+    pub hash: u64,
+    pub score: i32,
+    pub depth: u8,
+    pub flag: NodeType,
+    pub best_move: Option<Move>
+}
+
+impl TTEntry {
+    pub const fn empty() -> Self {
+        Self{
+            hash: 0,
+            score: 0,
+            depth: 0,
+            flag: NodeType::Exact,
+            best_move: None,
+        }
+    }
+}
+
+
+pub struct TranspositionTable {
+    entries: Vec<TTEntry>,
+    mask: usize,
+}
+
+impl TranspositionTable {
+
+    pub fn with_size_mb(size_mb: usize) -> Self {
+        let bytes = size_mb * 1024 * 1024;
+        let raw_len = bytes / core::mem::size_of::<TTEntry>();
+        let len = raw_len.next_power_of_two() >> 1;
+        let len = len.max(1);
+
+        let entries = vec![TTEntry::empty(); len];
+        Self {
+            entries, mask: len - 1
+        }
+    }
+
+    pub fn probe(&self, hash: u64) -> Option<TTEntry> {
+        let index = hash as usize & self.mask;
+        if self.entries[index].depth != 0 && self.entries[index].hash == hash { // depth == 0 would mean that this is a free space to save something to the table
+            Some(self.entries[index])
+        }
+        else { None }
+    }
+
+    pub fn store(&mut self, hash: u64, depth: u8, score: i32, flag: NodeType, best_move: Option<Move>){
+        let index = hash as usize & self.mask;
+        if self.entries[index].depth == 0 || depth > self.entries[index].depth{
+            self.entries[index] = TTEntry{
+                hash,
+                score,
+                depth,
+                flag,
+                best_move
+            }
+        }
+    }
+}

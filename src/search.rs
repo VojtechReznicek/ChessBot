@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use crate::board::{GameState, SideToMove, k, K};
 use crate::eval::{evaluate, PIECE_VALUES};
 use crate::movegen::{generate_moves, Move, Flag};
+use crate::tt::TranspositionTable;
 
 const BASIC_CAPTURE_BONUS: i32 = 1000;
 
@@ -88,7 +89,7 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
     }
 }
 
-pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64) -> Option<Move> {
+pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64, transposition_table: &mut TranspositionTable) -> Option<Move> {
 
     let max_safe_time = limit.saturating_sub(40).max(10);
     let allocated = ((limit / 20) + ((increment / 5) * 3))

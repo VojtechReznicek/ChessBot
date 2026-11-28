@@ -47,7 +47,9 @@ src/
 ├── movespreloader.rs  # Compile-time (const fn) attack and sliding ray lookup tables
 ├── movegen.rs         # Pseudo-legal move generator and Perft test suite
 ├── search.rs          # Iterative deepening, Negamax with Alpha-Beta, time management
-└── eval.rs            # Static position evaluation
+├── eval.rs            # Static position evaluation
+├── tt.rs              # (Documentation soon)
+└── zobrist.rs         # Zobrist hashing keys and logics
 ```
 
 ---
