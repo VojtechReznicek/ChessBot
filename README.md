@@ -108,4 +108,3 @@ ChessBot includes a built-in `--ascii` flag for visual board inspection and manu
 I use AI for making more readable texts and commit messages, example FEN strings for testing (I write the tests but AI gives me the input FEN strings), and formating documentation I write to make it prettier. All the code is handwritten and all the technical decisions are made by me
 
 
-Since I'm not a native English speaker use AI for writing more readable Git commit messages, Terra devlogs, formatting documentation (I write it, send it to AI, it polishes my English and if it uses Markdown, it adds better md formating,..). I do all the technical decisions and write all the code is written by me (except for FEN string UCI inputs in the tests, and the ASCII table in )
