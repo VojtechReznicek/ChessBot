@@ -1,7 +1,7 @@
 use crate::movegen::Move;
 
 #[repr(u8)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub enum NodeType{
     Exact,
     LowerBound,
@@ -40,9 +40,7 @@ impl TranspositionTable {
     pub fn with_size_mb(size_mb: usize) -> Self {
         let bytes = size_mb * 1024 * 1024;
         let raw_len = bytes / core::mem::size_of::<TTEntry>();
-        let len = raw_len.next_power_of_two() >> 1;
-        let len = len.max(1);
-
+        let len = 1usize << (usize::BITS - 1 - raw_len.leading_zeros());
         let entries = vec![TTEntry::empty(); len];
         Self {
             entries, mask: len - 1
