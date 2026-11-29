@@ -1,3 +1,9 @@
+//! Implements the transposition table (TT) — a hash table that caches search results
+//! keyed by Zobrist hash, so positions reached by different move orders (transpositions)
+//! don't need to be searched again from scratch.
+//! The table uses a simple always-can-overwrite replacement scheme sized to a power of two,
+//! so the hash can be mapped to an index with a bitmask instead of a modulo.
+
 use crate::movegen::Move;
 
 #[repr(u8)]

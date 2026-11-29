@@ -17,11 +17,8 @@ ChessBot is built around bitboard representation, compile-time precomputed attac
 ### Search & Evaluation
 * **Negamax with Alpha-Beta pruning:** Efficient game-tree search with depth-adjusted checkmate scoring (preferring faster mates) and stalemate detection.
 * **Iterative deepening & time management:** Dynamic time allocation based on remaining clock and increment (`wtime`, `btime`, `winc`, `binc`) with periodic timeout checks and a guaranteed depth-1 legal move fallback.
-* **Evaluation:** Fast handcrafted evaluation combining material balance, pawn chain defense bonuses, and territorial aggression.
+* **Evaluation:** Fast handcrafted evaluation combining material balance, pawn chain defense bonuses, and territorial aggression. (will be extended in the future)
 
-### Engineering
-* **Zero external dependencies:** Built exclusively on the Rust standard library (`std`).
-* **Verified move generation:** Covered by unit tests and a Perft test suite across standard benchmark positions (including *Kiwipete*, en passant pin endgames, and promotion/castling edge cases).
 
 ---
 
@@ -48,7 +45,7 @@ src/
 ├── movegen.rs         # Pseudo-legal move generator and Perft test suite
 ├── search.rs          # Iterative deepening, Negamax with Alpha-Beta, time management
 ├── eval.rs            # Static position evaluation
-├── tt.rs              # (Documentation soon)
+├── tt.rs              # Zobrist-hash transposition table for caching search results
 └── zobrist.rs         # Zobrist hashing keys and logics
 ```
 
@@ -99,7 +96,16 @@ ChessBot includes a built-in `--ascii` flag for visual board inspection and manu
 
 ## Roadmap
 
+* 3 repeats Chess rule
 * Full move ordering (wiring up MVV-LVA captures, promotions, and killer moves)
 * Quiescence search to eliminate horizon-effect blunders
-* Transposition tables (Zobrist hashing)
 * Piece-Square Tables (PST) for stronger positional play
+
+
+---
+
+## AI in this project
+I use AI for making more readable texts and commit messages, example FEN strings for testing (I write the tests but AI gives me the input FEN strings), and formating documentation I write to make it prettier. All the code is handwritten and all the technical decisions are made by me
+
+
+Since I'm not a native English speaker use AI for writing more readable Git commit messages, Terra devlogs, formatting documentation (I write it, send it to AI, it polishes my English and if it uses Markdown, it adds better md formating,..). I do all the technical decisions and write all the code is written by me (except for FEN string UCI inputs in the tests, and the ASCII table in )

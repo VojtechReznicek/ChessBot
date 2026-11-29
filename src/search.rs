@@ -21,97 +21,94 @@ pub struct TimeManagement {
 
 fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable) -> i32 {
     if depth == 0 {
-        evaluate(board)
-    } else {
-        let mut moves = generate_moves(board);
-        sort_moves(&board, &mut moves);
-        let mut legal_moves = 0;
-        let mut best: i32 = -10_000_000;
-
-        let entry_option = transposition_table.probe(board.hash);
-        if entry_option.is_some(){
-            let entry = entry_option.unwrap();
-            if entry.flag == NodeType::Exact && entry.depth >= depth as u8 {
-                return entry.score
-            }
-            else if entry.flag == NodeType::LowerBound && entry.depth >= depth as u8 {
-                if entry.score >= beta { return entry.score }
-            }
-            else if entry.flag == NodeType::UpperBound && entry.depth >= depth as u8 {
-                if entry.score <= alpha { return entry.score }
-            }
-        }
-        let orig_alpha = alpha;
-        let mut bestmove: Option<Move> = None;
-
-        let is_white = board.side_to_move == SideToMove::White;
-        for mov in moves {
-            time.nodes_passed += 1;
-            if time.nodes_passed % 2048 == 0 { // Check time
-
-                if time.start.elapsed() >= time.limit {
-                    time.stopped = true;
-                    return 0
-                }
-            }
-
-
-            let undo = board.make_move(mov);
-
-            let king_index = if is_white {
-                board.bitboards[K].trailing_zeros() as u8
-            } else {
-                board.bitboards[k].trailing_zeros() as u8
-            };
-
-            if board.is_attacked(king_index, !is_white) { // In a check
-                board.unmake_move(mov, undo);
-                continue;
-            }
-
-            legal_moves += 1;
-
-            let candidate = -(inner_negamax(board, depth - 1, -beta, -alpha, time, transposition_table));
-            board.unmake_move(mov, undo);
-            if time.stopped{ return 0 }
-
-            if candidate > best {
-                best = candidate;
-                bestmove = Some(mov);
-                if best > alpha {
-                    alpha = best;
-                }
-            }
-
-            if alpha >= beta {
-                break;
-            }
-        }
-
-        if legal_moves == 0 {
-            let king_index = if is_white {
-                board.bitboards[K].trailing_zeros() as u8
-            } else {
-                board.bitboards[k].trailing_zeros() as u8
-            };
-
-            return if board.is_attacked(king_index, !is_white) {
-                -100_000 - depth as i32 // Checkmate
-            } else {
-                0 // Stalemate
-            }
-        }
-
-        if !time.stopped{
-            let flag = if best >= beta { NodeType::LowerBound }
-            else if best <= orig_alpha { NodeType::UpperBound }
-            else { NodeType::Exact };
-            transposition_table.store(board.hash, depth as u8, best, flag, bestmove);
-        }
-
-        best
+        return evaluate(board);
     }
+
+    if let Some(entry) = transposition_table.probe(board.hash) {
+        if entry.flag == NodeType::Exact && entry.depth >= depth as u8 {
+            return entry.score;
+        } else if entry.flag == NodeType::LowerBound && entry.depth >= depth as u8 && entry.score >= beta {
+            return entry.score;
+        } else if entry.flag == NodeType::UpperBound && entry.depth >= depth as u8 && entry.score <= alpha {
+            return entry.score;
+        }
+    }
+
+    let mut moves = generate_moves(board);
+    sort_moves(&board, &mut moves);
+    let mut legal_moves = 0;
+    let mut best: i32 = -10_000_000;
+    let orig_alpha = alpha;
+    let mut bestmove: Option<Move> = None;
+
+    let is_white = board.side_to_move == SideToMove::White;
+    for mov in moves {
+        time.nodes_passed += 1;
+        if time.nodes_passed % 2048 == 0 { // Check time
+
+            if time.start.elapsed() >= time.limit {
+                time.stopped = true;
+                return 0
+            }
+        }
+
+
+        let undo = board.make_move(mov);
+
+        let king_index = if is_white {
+            board.bitboards[K].trailing_zeros() as u8
+        } else {
+            board.bitboards[k].trailing_zeros() as u8
+        };
+
+        if board.is_attacked(king_index, !is_white) { // In a check
+            board.unmake_move(mov, undo);
+            continue;
+        }
+
+        legal_moves += 1;
+
+        let candidate = -(inner_negamax(board, depth - 1, -beta, -alpha, time, transposition_table));
+        board.unmake_move(mov, undo);
+        if time.stopped{ return 0 }
+
+        if candidate > best {
+            best = candidate;
+            bestmove = Some(mov);
+            if best > alpha {
+                alpha = best;
+            }
+        }
+
+        if alpha >= beta {
+            break;
+        }
+    }
+
+    if legal_moves == 0 {
+        let king_index = if is_white {
+            board.bitboards[K].trailing_zeros() as u8
+        } else {
+            board.bitboards[k].trailing_zeros() as u8
+        };
+
+        return if board.is_attacked(king_index, !is_white) {
+            -100_000 - depth as i32 // Checkmate
+        } else {
+            0 // Stalemate
+        }
+    }
+
+    if !time.stopped{
+        let flag = if best >= beta { NodeType::LowerBound }
+        else if best <= orig_alpha { NodeType::UpperBound }
+        else { NodeType::Exact };
+        transposition_table.store(board.hash, depth as u8, best, flag, bestmove);
+    }
+
+    best
 }
+
 
 pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64, transposition_table: &mut TranspositionTable) -> Option<Move> {
 
