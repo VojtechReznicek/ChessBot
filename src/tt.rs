@@ -20,7 +20,8 @@ pub struct TTEntry{
     pub score: i32,
     pub depth: u8,
     pub flag: NodeType,
-    pub best_move: Option<Move>
+    pub best_move: Option<Move>,
+    pub age: u8
 }
 
 impl TTEntry {
@@ -31,6 +32,7 @@ impl TTEntry {
             depth: 0,
             flag: NodeType::Exact,
             best_move: None,
+            age: 0,
         }
     }
 }
@@ -39,6 +41,7 @@ impl TTEntry {
 pub struct TranspositionTable {
     entries: Vec<TTEntry>,
     mask: usize,
+    age: u8,
 }
 
 impl TranspositionTable {
@@ -49,8 +52,12 @@ impl TranspositionTable {
         let len = 1usize << (usize::BITS - 1 - raw_len.leading_zeros());
         let entries = vec![TTEntry::empty(); len];
         Self {
-            entries, mask: len - 1
+            entries, mask: len - 1, age: 0
         }
+    }
+
+    pub fn new_search(&mut self) {
+        self.age = self.age.wrapping_add(1);
     }
 
     pub fn probe(&self, hash: u64) -> Option<TTEntry> {
@@ -61,19 +68,19 @@ impl TranspositionTable {
         else { None }
     }
 
-    pub fn store(&mut self, hash: u64, depth: u8, score: i32, flag: NodeType, best_move: Option<Move>){
+    pub fn store(&mut self, hash: u64, depth: u8, score: i32, flag: NodeType, best_move: Option<Move>) {
         let index = hash as usize & self.mask;
         let e = &self.entries[index];
-        if e.depth == 0 || e.hash != hash || depth>= e.depth{
-            self.entries[index] = TTEntry{
+        if e.depth == 0 || e.hash == hash || depth >= e.depth || e.age != self.age {
+            self.entries[index] = TTEntry {
                 hash,
                 score,
                 depth,
                 flag,
-                best_move
-            }
+                best_move,
+                age: self.age,
+            };
         }
-
     }
 
     pub fn clear(&mut self) {

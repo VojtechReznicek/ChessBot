@@ -24,6 +24,7 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
         return evaluate(board);
     }
 
+    let mut hash_move: Option<Move> = None;
     if let Some(entry) = transposition_table.probe(board.hash) {
         if entry.flag == NodeType::Exact && entry.depth >= depth as u8 {
             return entry.score;
@@ -32,10 +33,14 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
         } else if entry.flag == NodeType::UpperBound && entry.depth >= depth as u8 && entry.score <= alpha {
             return entry.score;
         }
+        if entry.best_move.is_some() {
+            hash_move = entry.best_move;
+        }
     }
 
+
     let mut moves = generate_moves(board);
-    sort_moves(&board, &mut moves);
+    sort_moves(&board, &mut moves, hash_move);
     let mut legal_moves = 0;
     let mut best: i32 = -10_000_000;
     let orig_alpha = alpha;
@@ -99,11 +104,12 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
         }
     }
 
-    if !time.stopped{
+    if !time.stopped {
         let flag = if best >= beta { NodeType::LowerBound }
         else if best <= orig_alpha { NodeType::UpperBound }
         else { NodeType::Exact };
-        transposition_table.store(board.hash, depth as u8, best, flag, bestmove);
+        let store_move = if flag == NodeType::UpperBound { None } else { bestmove };
+        transposition_table.store(board.hash, depth as u8, best, flag, store_move);
     }
 
     best
@@ -124,8 +130,12 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
         stopped: false,
     };
 
-
+    transposition_table.new_search();
     let mut moves = generate_moves(board);
+    let mut hash_move: Option<Move> = None;
+    if let Some(entry) = transposition_table.probe(board.hash) && entry.best_move.is_some() {
+        hash_move = entry.best_move;
+    }
     if depth.is_some() {
         time.limit = Duration::MAX;
     }
@@ -134,7 +144,7 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
     if moves.is_empty() {
         return None;
     }
-    sort_moves(&board, &mut moves);
+    sort_moves(&board, &mut moves, hash_move);
 
     let mut best: i32;
     let mut alpha: i32;
@@ -148,6 +158,7 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
         best_depth_move = None;
         
         let is_white = board.side_to_move == SideToMove::White;
+        let mut scored: Vec<(Move, i32)> = Vec::with_capacity(moves.len());
         for mov in &moves {
             let undo = board.make_move(*mov);
 
@@ -167,16 +178,24 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
 
             let candidate = -(inner_negamax(board, i - 1, -10_000_000, -alpha, &mut time, transposition_table));
             board.unmake_move(*mov, undo);
-
-            if time.stopped{ break }
+            if time.stopped { break }
+            scored.push((*mov, candidate));
             if candidate > best {
                 best = candidate;
                 alpha = best;
                 best_depth_move = Some(*mov);
             }
-        }
 
-        if time.stopped { break }
+        }
+        if !time.stopped {
+            if let Some(m) = best_depth_move {
+                transposition_table.store(board.hash, i as u8, best, NodeType::Exact, Some(m));
+            }
+        }
+        else { break }
+
+        scored.sort_by_key(|&(_, s)| -s);
+        moves = scored.into_iter().map(|(m, _)| m).collect();
         best_mov = best_depth_move;
     }
 
@@ -184,8 +203,10 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
 }
 
 
-fn priority_score(board: &GameState, mov: &Move) -> i32 {
+fn priority_score(board: &GameState, mov: &Move, hash_move: Option<Move>) -> i32 {
     let mut score: i32 = 0;
+    if hash_move == Some(*mov) { return i32::MAX; }
+
     if mov.flag == Flag::Capture{
         let attacker_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.from)].strict_abs();
         let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
@@ -198,8 +219,8 @@ fn priority_score(board: &GameState, mov: &Move) -> i32 {
     score
 }
 
-fn sort_moves(board: &GameState, moves: &mut [Move]) {
-    moves.sort_unstable_by_key(|mov| -priority_score(board, mov))
+fn sort_moves(board: &GameState, moves: &mut [Move], hash_move: Option<Move>) {
+    moves.sort_by_cached_key(|mov| -priority_score(board, mov, hash_move))
 }
 
 
