@@ -867,4 +867,13 @@ mod tests {
         }
         assert_eq!(board.hash, hash_position(&board));
     }
+
+    #[test]
+    fn uci_moves_keep_hash_in_sync() {
+        let mut board = GameState::new();
+        let moves: Vec<String> = ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"]
+            .iter().map(|m| m.to_string()).collect();
+        board.make_uci_moves(&moves);
+        assert_eq!(board.hash, hash_position(&board));
+    }
 }
