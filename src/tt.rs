@@ -63,7 +63,8 @@ impl TranspositionTable {
 
     pub fn store(&mut self, hash: u64, depth: u8, score: i32, flag: NodeType, best_move: Option<Move>){
         let index = hash as usize & self.mask;
-        if self.entries[index].depth == 0 || depth > self.entries[index].depth{
+        let e = &self.entries[index];
+        if e.depth == 0 || e.hash != hash || depth>= e.depth{
             self.entries[index] = TTEntry{
                 hash,
                 score,
@@ -72,5 +73,10 @@ impl TranspositionTable {
                 best_move
             }
         }
+
+    }
+
+    pub fn clear(&mut self) {
+       self.entries.fill(TTEntry::empty());
     }
 }

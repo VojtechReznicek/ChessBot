@@ -102,6 +102,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
                 println!("bestmove (none)"); 
             }
         },
+        "ucinewgame" => transposition_table.clear(),
         "quit" => std::process::exit(0),
         _ => {}
     }
