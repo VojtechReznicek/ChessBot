@@ -168,12 +168,6 @@ impl GameState {
 
 
     pub fn make_uci_moves(&mut self, moves: &[String]) {
-        //if moves.len() % 2 == 0 {
-        //    self.side_to_move = White;
-        //}
-        //else {
-        //    self.side_to_move = Black;
-        //}
         for m in moves {
 
             let bytes = m.as_bytes();
@@ -303,6 +297,7 @@ impl GameState {
             if self.side_to_move == White { self.side_to_move = Black; }
             else { self.side_to_move = White; }
         }
+        self.hash = hash_position(self);
     }
 
     /// Assist function for simply moving one piece (without capturing)
