@@ -19,11 +19,16 @@ pub struct TimeManagement {
     stopped: bool,
 }
 
-fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable) -> i32 {
+fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> i32 {
     if depth == 0 {
         return evaluate(board);
     }
-
+    let halfmove = board.halfmove_clock as usize;
+    let start = history.len().saturating_sub(halfmove);
+    let repeats = history[start..].iter().filter(|&&h| h == board.hash).count();
+    if repeats >= 2{
+        return 0;
+    }
     let mut hash_move: Option<Move> = None;
     if let Some(entry) = transposition_table.probe(board.hash) {
         if entry.flag == NodeType::Exact && entry.depth >= depth as u8 {
@@ -73,7 +78,7 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
 
         legal_moves += 1;
 
-        let candidate = -(inner_negamax(board, depth - 1, -beta, -alpha, time, transposition_table));
+        let candidate = -(inner_negamax(board, depth - 1, -beta, -alpha, time, transposition_table, history));
         board.unmake_move(mov, undo);
         if time.stopped{ return 0 }
 
@@ -116,7 +121,7 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
 }
 
 
-pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64, transposition_table: &mut TranspositionTable) -> Option<Move> {
+pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> Option<Move> {
 
     let max_safe_time = limit.saturating_sub(40).max(10);
     let allocated = ((limit / 20) + ((increment / 5) * 3))
@@ -160,6 +165,7 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
         let is_white = board.side_to_move == SideToMove::White;
         let mut scored: Vec<(Move, i32)> = Vec::with_capacity(moves.len());
         for mov in &moves {
+            history.push(board.hash);
             let undo = board.make_move(*mov);
 
             let king_index = if is_white {
@@ -176,8 +182,9 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
                 best_mov = Some(*mov);
             }
 
-            let candidate = -(inner_negamax(board, i - 1, -10_000_000, -alpha, &mut time, transposition_table));
+            let candidate = -(inner_negamax(board, i - 1, -10_000_000, -alpha, &mut time, transposition_table, history));
             board.unmake_move(*mov, undo);
+            history.pop();
             if time.stopped { break }
             scored.push((*mov, candidate));
             if candidate > best {
@@ -252,9 +259,9 @@ mod tests {
             };
 
             let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);
+            let mut history: Vec<u64> = Vec::new();
 
-
-            let score = inner_negamax(&mut board, depth, -10_000_000, 10_000_000, &mut time, &mut transposition_table);
+            let score = inner_negamax(&mut board, depth, -10_000_000, 10_000_000, &mut time, &mut transposition_table, &mut history);
             let ms = time.start.elapsed().as_millis();
             total_nodes += time.nodes_passed;
 

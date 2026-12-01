@@ -25,6 +25,7 @@ fn main() {
     }
 
     let mut board = GameState::new();
+    let mut history: Vec<u64> = Vec::new();
 
     loop {
         let input = get_input();
@@ -32,7 +33,7 @@ fn main() {
         if input.is_empty() {
             continue;
         }
-        uci::parse_uci(&input, &mut board, ascii_mode, &mut transposition_table);
+        uci::parse_uci(&input, &mut board, ascii_mode, &mut transposition_table, &mut history);
     }
 }
 

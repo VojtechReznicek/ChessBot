@@ -7,7 +7,7 @@ use crate::movegen::{Flag, Move};
 use crate::search::root_negamax;
 use crate::tt::TranspositionTable;
 
-pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, transposition_table: &mut TranspositionTable) {
+pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) {
     if input.is_empty() {
         return;
     }
@@ -84,7 +84,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             }
 
 
-            if let Some(best_move) = root_negamax(board, depth, limit, increment, transposition_table) {
+            if let Some(best_move) = root_negamax(board, depth, limit, increment, transposition_table, history) {
                 let from_sq = index_to_algebraic(best_move.from);
                 let to_sq = index_to_algebraic(best_move.to);
 
