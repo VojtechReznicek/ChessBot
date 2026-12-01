@@ -167,18 +167,22 @@ impl GameState {
     }
 
 
-    pub fn make_uci_moves(&mut self, moves: &[String]) {
+    pub fn make_uci_moves(&mut self, moves: &[String], history: &mut Vec<u64>) {
         for m in moves {
-
             let bytes = m.as_bytes();
             if m.len() != 4 && m.len() != 5 {
                 eprintln!("Invalid move skipped: {}", m);
                 continue;
-            }
-            else if !((b'a'..=b'h').contains(&bytes[0]) && (b'1'..=b'8').contains(&bytes[1]) && (b'a'..=b'h').contains(&bytes[2]) && (b'1'..=b'8').contains(&bytes[3])) {
+            } else if !((b'a'..=b'h').contains(&bytes[0]) && (b'1'..=b'8').contains(&bytes[1]) && (b'a'..=b'h').contains(&bytes[2]) && (b'1'..=b'8').contains(&bytes[3])) {
+                eprintln!("Invalid move skipped: {}", m);
+                continue;
+            } else if m.len() == 5
+                && !matches!(bytes[4], b'n' | b'b' | b'r' | b'q')
+            {
                 eprintln!("Invalid move skipped: {}", m);
                 continue;
             }
+            history.push(self.hash);
 
             let from_mask = square_to_mask(&m[0..2]);
             let to_mask = square_to_mask(&m[2..4]);
@@ -202,24 +206,22 @@ impl GameState {
                         b'b' => B,
                         b'r' => R,
                         b'q' => Q,
-                        _ => { eprintln!("Invalid move skipped: {}", m); continue; }
+                        _ => unreachable!()
                     };
                     self.bitboards[promoting_type] ^= to_mask;
-                }
-                else {    // Black pawn promoting
+                } else {    // Black pawn promoting
                     self.bitboards[p] ^= from_mask;
                     let promoting_type = match m.as_bytes()[4] {
                         b'n' => n,
                         b'b' => b,
                         b'r' => r,
                         b'q' => q,
-                        _ => { eprintln!("Invalid move skipped: {}", m); continue; }
+                        _ => unreachable!()
                     };
                     self.bitboards[promoting_type] ^= to_mask;
                 }
                 self.halfmove_clock = 0;
-            }
-            else {  // Normal move, castle, En Passant
+            } else {  // Normal move, castle, En Passant
                 let is_pawn_moving = (self.bitboards[P] & from_mask) != 0 || (self.bitboards[p] & from_mask) != 0;
 
                 for i in 0..12 {
@@ -247,8 +249,7 @@ impl GameState {
                         if (i == P || i == p) && from_mask.trailing_zeros().abs_diff(to_mask.trailing_zeros()) == 16 {
                             if i == p {
                                 self.en_passant_mask = to_mask << 8;
-                            }
-                            else {
+                            } else {
                                 self.en_passant_mask = to_mask >> 8;
                             }
                         }
@@ -265,8 +266,7 @@ impl GameState {
                 }
                 if is_pawn_moving || captured_a_piece {
                     self.halfmove_clock = 0;
-                }
-                else { // nothing reset the halfmove clock
+                } else { // nothing reset the halfmove clock
                     self.halfmove_clock += 1;
                 }
             }
@@ -294,10 +294,9 @@ impl GameState {
                 _ => {}
             }
 
-            if self.side_to_move == White { self.side_to_move = Black; }
-            else { self.side_to_move = White; }
+            if self.side_to_move == White { self.side_to_move = Black; } else { self.side_to_move = White; }
+            self.hash = hash_position(self);
         }
-        self.hash = hash_position(self);
     }
 
     /// Assist function for simply moving one piece (without capturing)
@@ -870,10 +869,11 @@ mod tests {
 
     #[test]
     fn uci_moves_keep_hash_in_sync() {
+        let mut history: Vec<u64> = Vec::new();
         let mut board = GameState::new();
         let moves: Vec<String> = ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"]
             .iter().map(|m| m.to_string()).collect();
-        board.make_uci_moves(&moves);
+        board.make_uci_moves(&moves,  &mut history);
         assert_eq!(board.hash, hash_position(&board));
     }
 }

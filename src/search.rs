@@ -20,15 +20,17 @@ pub struct TimeManagement {
 }
 
 fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> i32 {
-    if depth == 0 {
-        return evaluate(board);
-    }
+
     let halfmove = board.halfmove_clock as usize;
     let start = history.len().saturating_sub(halfmove);
     let repeats = history[start..].iter().filter(|&&h| h == board.hash).count();
     if repeats >= 2{
         return 0;
     }
+    if depth == 0 {
+        return evaluate(board);
+    }
+
     let mut hash_move: Option<Move> = None;
     if let Some(entry) = transposition_table.probe(board.hash) {
         if entry.flag == NodeType::Exact && entry.depth >= depth as u8 {
@@ -71,15 +73,17 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
             board.bitboards[k].trailing_zeros() as u8
         };
 
-        if board.is_attacked(king_index, !is_white) { // In a check
+        if board.is_attacked(king_index, !is_white) { // In a check (illegal move)
             board.unmake_move(mov, undo);
             continue;
         }
+        history.push(undo.hash);
 
         legal_moves += 1;
 
         let candidate = -(inner_negamax(board, depth - 1, -beta, -alpha, time, transposition_table, history));
         board.unmake_move(mov, undo);
+        history.pop();
         if time.stopped{ return 0 }
 
         if candidate > best {
@@ -165,7 +169,7 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
         let is_white = board.side_to_move == SideToMove::White;
         let mut scored: Vec<(Move, i32)> = Vec::with_capacity(moves.len());
         for mov in &moves {
-            history.push(board.hash);
+
             let undo = board.make_move(*mov);
 
             let king_index = if is_white {
@@ -181,6 +185,8 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
             if best_mov.is_none() {
                 best_mov = Some(*mov);
             }
+
+            history.push(undo.hash);
 
             let candidate = -(inner_negamax(board, i - 1, -10_000_000, -alpha, &mut time, transposition_table, history));
             board.unmake_move(*mov, undo);

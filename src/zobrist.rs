@@ -126,12 +126,13 @@ mod tests {
 
     #[test]
     fn transposition_gives_same_hash() {
+        let mut history: Vec<u64> = Vec::new();
         let mut board_a = GameState::new();
         let moves1: Vec<String> = ["g1f3", "g8f6", "b1c3", "b8c6"]
             .iter()
             .map(|m| m.to_string())
             .collect();
-        board_a.make_uci_moves(&moves1);
+        board_a.make_uci_moves(&moves1, &mut history);
 
         let mut board_b = GameState::new();
         let moves2: Vec<String> = ["b1c3", "g8f6", "g1f3", "b8c6"]
@@ -139,7 +140,7 @@ mod tests {
             .map(|m| m.to_string())
             .collect();
 
-        board_b.make_uci_moves(&moves2);
+        board_b.make_uci_moves(&moves2, &mut history);
 
         assert_eq!(hash_position(&board_a), hash_position(&board_b));
     }

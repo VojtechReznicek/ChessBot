@@ -21,6 +21,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             println!("readyok")
         },
         "position" => {
+            history.clear();
             let moves_index = input.iter().position(|txt| txt == "moves");
 
             if input.get(1).map(|s| s.as_str()) == Some("startpos") {
@@ -31,7 +32,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             }
 
             if let Some(idx) = moves_index {
-                board.make_uci_moves(&input[idx + 1..]);
+                board.make_uci_moves(&input[idx + 1..], history);
             }
 
             if ascii_mode {
@@ -102,7 +103,10 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
                 println!("bestmove (none)"); 
             }
         },
-        "ucinewgame" => transposition_table.clear(),
+        "ucinewgame" => {
+            transposition_table.clear();
+            history.clear();
+        },
         "quit" => std::process::exit(0),
         _ => {}
     }
