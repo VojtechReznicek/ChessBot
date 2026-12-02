@@ -4,7 +4,7 @@
 //! Returning values are simply negated between plies (what is great for White is equally terrible for Black).
 
 use std::time::{Duration, Instant};
-use crate::board::{GameState, SideToMove, k, K};
+use crate::board::{GameState, SideToMove, k, K, B, P, R, Q};
 use crate::eval::{evaluate, PIECE_VALUES};
 use crate::movegen::{generate_moves, Move, Flag};
 use crate::tt::{NodeType, TranspositionTable};
@@ -20,7 +20,7 @@ pub struct TimeManagement {
 }
 
 fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> i32 {
-    if board.halfmove_clock == 100 {return 0;}
+    if board.halfmove_clock >= 100 {return 0;}
     let halfmove = board.halfmove_clock as usize;
     let start = history.len().saturating_sub(halfmove);
     let repeats = history[start..].iter().filter(|&&h| h == board.hash).count();
@@ -217,17 +217,51 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
 
 
 fn priority_score(board: &GameState, mov: &Move, hash_move: Option<Move>) -> i32 {
-    let mut score: i32 = 0;
+
     if hash_move == Some(*mov) { return i32::MAX; }
 
-    if mov.flag == Flag::Capture{
-        let attacker_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.from)].strict_abs();
-        let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
+    let score = match mov.flag {
+        Flag::Normal | Flag::DoublePush => 0,
+        Flag::Capture => {
+            let attacker_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.from)].strict_abs();
+            let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
 
-        score += victim_val * 10 - attacker_val + BASIC_CAPTURE_BONUS;
-    }
+            victim_val * 10 - attacker_val + BASIC_CAPTURE_BONUS
+        },
+        Flag::PromoteBishop => {
+            (PIECE_VALUES[B] - PIECE_VALUES[P]) * 10
+        },
+        Flag::PromoteKnight => {
+            (PIECE_VALUES[B] - PIECE_VALUES[P]) * 10
+        },
+        Flag::PromoteRook => {
+            (PIECE_VALUES[R] - PIECE_VALUES[P]) * 10
+        },
+        Flag::PromoteQueen => {
+            (PIECE_VALUES[Q] - PIECE_VALUES[P]) * 10
+        },
 
-    // More flags (En Passant, Promotes, Promotes with Captures) to be added in the future
+        Flag::PromoteBishopCapture => {
+            let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
+            victim_val * 10 + (PIECE_VALUES[B] - PIECE_VALUES[P]) * 10
+        },
+        Flag::PromoteKnightCapture => {
+            let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
+            victim_val * 10 + (PIECE_VALUES[K] - PIECE_VALUES[P]) * 10
+        },
+        Flag::PromoteRookCapture => {
+            let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
+            victim_val * 10 + (PIECE_VALUES[R] - PIECE_VALUES[P]) * 10
+        },
+        Flag::PromoteQueenCapture => {
+            let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
+            victim_val * 10 + (PIECE_VALUES[Q] - PIECE_VALUES[P]) * 10
+        },
+        Flag::CastleKingside | Flag::CastleQueenside => {
+            50
+        },
+        Flag::EnPassant => PIECE_VALUES[P] * 9 + BASIC_CAPTURE_BONUS
+    };
 
     score
 }
