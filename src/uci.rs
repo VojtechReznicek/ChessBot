@@ -1,13 +1,19 @@
 //! This module handles all the UCI (universal chess interface) communications.
 //! There are also debug functions like printing the board to the console. They launch only when --ascii argument is given
 
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use crate::board::{index_to_algebraic, GameState, SideToMove};
 use crate::eval::evaluate;
 use crate::movegen::{Flag, Move};
 use crate::search::root_negamax;
 use crate::tt::TranspositionTable;
+use std::{thread};
+use std::sync::atomic::Ordering;
+use std::thread::JoinHandle;
 
-pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) {
+pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, transposition_table: &mut Option<TranspositionTable>, history: &mut Vec<u64>,
+                 search_thread: &mut Option<JoinHandle<TranspositionTable>>, stop_signal: &mut Arc<AtomicBool>) {
     if input.is_empty() {
         return;
     }
@@ -21,6 +27,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             println!("readyok")
         },
         "position" => {
+            stop_search(search_thread, transposition_table, stop_signal);
             history.clear();
             let moves_index = input.iter().position(|txt| txt == "moves");
 
@@ -40,7 +47,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             }
         },
         "go" => {
-
+            stop_search(search_thread, transposition_table, stop_signal);
 
             if ascii_mode {
                 let moves = crate::movegen::generate_moves(board);
@@ -56,6 +63,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             let mut limit: u64 = 0;
             let mut increment: u64 = 0;
             let mut depth: Option<i8> = None;
+            let infinite = input.iter().any(|txt| txt == "infinite");
             if board.side_to_move == SideToMove::White {
                 for (i, txt) in input.iter().enumerate(){
                     if txt == "wtime" {
@@ -84,30 +92,49 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
                 }
             }
 
+            let mut search_board = *board;
+            let mut search_history = history.clone();
+            let mut search_tt = transposition_table.take().unwrap();
+            *stop_signal = Arc::new(AtomicBool::new(false));
+            let worker_stop = Arc::clone(stop_signal);
 
-            if let Some(best_move) = root_negamax(board, depth, limit, increment, transposition_table, history) {
-                let from_sq = index_to_algebraic(best_move.from);
-                let to_sq = index_to_algebraic(best_move.to);
 
-                let flag_char = match best_move.flag {
-                    Flag::PromoteQueen | Flag::PromoteQueenCapture => "q",
-                    Flag::PromoteRook | Flag::PromoteRookCapture => "r",
-                    Flag::PromoteBishop | Flag::PromoteBishopCapture => "b",
-                    Flag::PromoteKnight | Flag::PromoteKnightCapture => "n",
-                    _ => "",
-                };
+            *search_thread = Some(thread::spawn(move || {
+                if let Some(best_move) = root_negamax(&mut search_board, depth, limit, increment, &mut search_tt, &mut search_history, worker_stop, infinite) {
+                    let from_sq = index_to_algebraic(best_move.from);
+                    let to_sq = index_to_algebraic(best_move.to);
 
-                println!("bestmove {}{}{}", from_sq, to_sq, flag_char);
-            } 
-            else {  // checkmate
-                println!("bestmove (none)"); 
-            }
+                    let flag_char = match best_move.flag {
+                        Flag::PromoteQueen | Flag::PromoteQueenCapture => "q",
+                        Flag::PromoteRook | Flag::PromoteRookCapture => "r",
+                        Flag::PromoteBishop | Flag::PromoteBishopCapture => "b",
+                        Flag::PromoteKnight | Flag::PromoteKnightCapture => "n",
+                        _ => "",
+                    };
+
+                    println!("bestmove {}{}{}", from_sq, to_sq, flag_char);
+                }
+                else {  // checkmate
+                    println!("bestmove (none)");
+                }
+
+
+                search_tt
+            }));
+
         },
+        "stop" => {
+            stop_signal.store(true, Ordering::Relaxed)
+        }
         "ucinewgame" => {
-            transposition_table.clear();
+            stop_search(search_thread, transposition_table, stop_signal);
+            transposition_table.as_mut().unwrap().clear();
             history.clear();
         },
-        "quit" => std::process::exit(0),
+        "quit" => {
+            stop_search(search_thread, transposition_table, stop_signal);
+            std::process::exit(0)
+        },
         _ => {}
     }
 }
@@ -118,6 +145,12 @@ pub fn get_input() -> Vec<String> {
     input.split_whitespace().map(|s| s.to_string()).collect()
 }
 
+fn stop_search(search_thread: &mut Option<JoinHandle<TranspositionTable>>, transposition_table: &mut Option<TranspositionTable>, stop_signal: &Arc<AtomicBool>){
+    if let Some(worker) = search_thread.take() {
+        stop_signal.store(true, Ordering::Relaxed);
+        *transposition_table = Some(worker.join().unwrap());
+    }
+}
 
 
 pub fn print_generated_moves(moves: &Vec<Move>) {

@@ -3,6 +3,8 @@
 //! but Negamax simplifies the implementation into a single maximizing loop.
 //! Returning values are simply negated between plies (what is great for White is equally terrible for Black).
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use crate::board::{GameState, SideToMove, k, K, B, P, R, Q};
 use crate::eval::{evaluate, PIECE_VALUES};
@@ -11,12 +13,13 @@ use crate::tt::{NodeType, TranspositionTable};
 
 const BASIC_CAPTURE_BONUS: i32 = 1000;
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Debug)]
 pub struct TimeManagement {
     limit: Duration,
     start: Instant,
     nodes_passed: u64,
     stopped: bool,
+    stop_signal: Arc<AtomicBool>,
 }
 
 fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> i32 {
@@ -58,7 +61,7 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
         time.nodes_passed += 1;
         if time.nodes_passed % 2048 == 0 { // Check time
 
-            if time.start.elapsed() >= time.limit {
+            if time.start.elapsed() >= time.limit || time.stop_signal.load(Ordering::Relaxed){
                 time.stopped = true;
                 return 0
             }
@@ -84,7 +87,7 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
         let candidate = -(inner_negamax(board, depth - 1, -beta, -alpha, time, transposition_table, history));
         board.unmake_move(mov, undo);
         history.pop();
-        if time.stopped{ return 0 }
+        if time.stopped { return 0 }
 
         if candidate > best {
             best = candidate;
@@ -125,7 +128,8 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
 }
 
 
-pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> Option<Move> {
+pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increment: u64, transposition_table: &mut TranspositionTable,
+                    history: &mut Vec<u64>, stop_signal: Arc<AtomicBool>, infinite: bool) -> Option<Move> {
 
     let max_safe_time = limit.saturating_sub(40).max(10);
     let allocated = ((limit / 20) + ((increment / 5) * 3))
@@ -137,6 +141,7 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
         start: Instant::now(),
         nodes_passed: 0,
         stopped: false,
+        stop_signal: stop_signal,
     };
 
     transposition_table.new_search();
@@ -145,7 +150,7 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
     if let Some(entry) = transposition_table.probe(board.hash) && entry.best_move.is_some() {
         hash_move = entry.best_move;
     }
-    if depth.is_some() {
+    if depth.is_some() || infinite {
         time.limit = Duration::MAX;
     }
     let depth = depth.unwrap_or(127);
@@ -184,6 +189,11 @@ pub fn root_negamax(board: &mut GameState, depth: Option<i8>, limit: u64, increm
             }
             if best_mov.is_none() {
                 best_mov = Some(*mov);
+            }
+            if time.stop_signal.load(Ordering::Relaxed){
+                time.stopped = true;
+                board.unmake_move(*mov, undo);
+                return best_mov;
             }
 
             history.push(undo.hash);
@@ -296,6 +306,7 @@ mod tests {
                 start: Instant::now(),
                 nodes_passed: 0,
                 stopped: false,
+                stop_signal: Arc::new(AtomicBool::new(false)),
             };
 
             let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);

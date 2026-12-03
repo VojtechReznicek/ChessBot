@@ -9,13 +9,18 @@ mod search;
 mod zobrist;
 mod tt;
 
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::thread::JoinHandle;
 use crate::board::GameState;
 use crate::tt::TranspositionTable;
 use crate::uci::get_input;
 
 
 fn main() {
-    let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);
+    let mut transposition_table = Some(TranspositionTable::with_size_mb(64));
+    let mut search_thread: Option<JoinHandle<TranspositionTable>> = None;
+    let mut stop_signal = Arc::new(AtomicBool::new(false));
     let args = std::env::args().collect::<Vec<String>>();
     let mut ascii_mode = false;
     for i in 1..args.len() {
@@ -33,7 +38,7 @@ fn main() {
         if input.is_empty() {
             continue;
         }
-        uci::parse_uci(&input, &mut board, ascii_mode, &mut transposition_table, &mut history);
+        uci::parse_uci(&input, &mut board, ascii_mode, &mut transposition_table, &mut history, &mut search_thread, &mut stop_signal);
     }
 }
 
