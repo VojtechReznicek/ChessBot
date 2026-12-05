@@ -12,6 +12,7 @@ use crate::movegen::{generate_moves, Move, Flag};
 use crate::tt::{NodeType, TranspositionTable};
 
 const BASIC_CAPTURE_BONUS: i32 = 1000;
+const MAX_QDEPTH: u16 = 16;
 
 #[derive(Clone, Debug)]
 pub struct TimeManagement {
@@ -22,16 +23,84 @@ pub struct TimeManagement {
     stop_signal: Arc<AtomicBool>,
 }
 
+fn quiescence_search(board: &mut GameState, mut alpha: i32, beta: i32, time: &mut TimeManagement, history: &mut Vec<u64>, qdepth: u16) -> i32 {
+    time.nodes_passed += 1;
+    if time.nodes_passed % 2048 == 0{
+        if time.start.elapsed() >= time.limit || time.stop_signal.load(Ordering::Relaxed){
+                time.stopped = true;
+                return 0
+        }
+    }
+
+    let is_white = board.side_to_move == SideToMove::White;
+    let mut king_in_check = king_is_in_check(board, is_white);
+
+    let mut moves = generate_moves(board);
+
+    if !has_legal_move(board, &moves) {
+        return if king_in_check {
+            -100_000 // Checkmate
+        } else {
+            0 // Stalemate
+        }
+    }
+
+    if is_draw(board, history){
+        return 0
+    }
+
+    if qdepth >= MAX_QDEPTH{
+        return evaluate(board)
+    }
+
+    if !king_in_check {  // Stand pat
+        let value = evaluate(board);
+        if value >= beta { return beta; }
+        if value > alpha {
+            alpha = value;
+        }
+    }
+
+    if !king_in_check{
+        moves.retain(|mov| matches!(mov.flag, Flag::Capture | Flag::PromoteBishopCapture | Flag::PromoteKnightCapture
+            | Flag::PromoteRookCapture | Flag::PromoteQueenCapture | Flag::PromoteBishop | Flag::PromoteKnight | Flag::PromoteRook | Flag::PromoteQueen | Flag::EnPassant));
+    }
+
+    sort_moves(&board, &mut moves, None);
+
+
+    for mov in moves {
+        let undo = board.make_move(mov);
+        king_in_check = king_is_in_check(board, is_white);
+        if king_in_check { // In a check (illegal move)
+            board.unmake_move(mov, undo);
+            continue;
+        }
+
+        history.push(undo.hash);
+        let candidate = -quiescence_search(board, -beta, -alpha, time, history, qdepth + 1);
+
+        board.unmake_move(mov, undo);
+        history.pop();
+        if time.stopped {
+            return 0;
+        }
+        if candidate >= beta {
+            return beta;
+        }
+        if candidate > alpha {
+            alpha = candidate;
+        }
+    }
+    alpha
+}
+
 fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, time: &mut TimeManagement, transposition_table: &mut TranspositionTable, history: &mut Vec<u64>) -> i32 {
-    if board.halfmove_clock >= 100 {return 0;}
-    let halfmove = board.halfmove_clock as usize;
-    let start = history.len().saturating_sub(halfmove);
-    let repeats = history[start..].iter().filter(|&&h| h == board.hash).count();
-    if repeats >= 2{
+    if is_draw(board, history) {
         return 0;
     }
     if depth == 0 {
-        return evaluate(board);
+        return quiescence_search(board, alpha, beta, time, history, 0)
     }
 
     let mut hash_move: Option<Move> = None;
@@ -70,13 +139,9 @@ fn inner_negamax(board: &mut GameState, depth: i8, mut alpha: i32, beta: i32, ti
 
         let undo = board.make_move(mov);
 
-        let king_index = if is_white {
-            board.bitboards[K].trailing_zeros() as u8
-        } else {
-            board.bitboards[k].trailing_zeros() as u8
-        };
+        let king_in_check = king_is_in_check(board, is_white);
 
-        if board.is_attacked(king_index, !is_white) { // In a check (illegal move)
+        if king_in_check { // In a check (illegal move)
             board.unmake_move(mov, undo);
             continue;
         }
@@ -280,6 +345,44 @@ fn sort_moves(board: &GameState, moves: &mut [Move], hash_move: Option<Move>) {
     moves.sort_by_cached_key(|mov| -priority_score(board, mov, hash_move))
 }
 
+fn has_legal_move(board: &mut GameState, moves: &[Move]) -> bool {
+    for &mov in moves {
+        let is_white = if board.side_to_move == SideToMove::White { true } else { false };
+        let undo =board.make_move(mov);
+        if !king_is_in_check(board, is_white) {
+            board.unmake_move(mov, undo);
+            return true
+        }
+        else { board.unmake_move(mov, undo) }
+    }
+    false
+}
+
+fn king_is_in_check(board: &GameState, is_white: bool) -> bool {
+    let king_index = if is_white {
+        board.bitboards[K].trailing_zeros() as u8
+    } else {
+        board.bitboards[k].trailing_zeros() as u8
+    };
+
+    board.is_attacked(king_index, !is_white)
+}
+
+fn is_draw(board: &GameState, history: &[u64]) -> bool {
+    if board.halfmove_clock >= 100 {
+        return true;
+    }
+
+    let halfmove = board.halfmove_clock as usize;
+    let start = history.len().saturating_sub(halfmove);
+
+    let repeats = history[start..].iter().filter(|&&h| h == board.hash).count();
+
+    if repeats >= 2 {
+        return true;
+    }
+    false
+}
 
 
 #[cfg(test)]
