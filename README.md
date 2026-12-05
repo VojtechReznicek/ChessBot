@@ -1,36 +1,65 @@
-# ChessBot
+# Chess Engine
 
 A fast, zero-dependency UCI chess engine written from scratch in pure Rust.
 
-ChessBot is built around bitboard representation, compile-time precomputed attack tables, and an alpha-beta Negamax search with iterative deepening. It implements the Universal Chess Interface (UCI) protocol, allowing it to run inside any standard chess GUI or engine tournament manager.
+This engine is built around bitboard representation, compile-time precomputed attack tables, and an alpha-beta Negamax search with iterative deepening. The search combines transposition tables, move ordering, and quiescence search. A dedicated search thread keeps UCI communication responsive during computation.
 
 ---
 
 ## Features
 
 ### Board Representation & Move Generation
-* **Bitboard architecture:** 12 `u64` bitboards tracking piece placement with fast bitwise state transitions and lightweight `Undo` structs for `make_move` / `unmake_move`.
-* **Compile-time attack tables (CTFE):** Knight, king, and directional sliding ray tables are computed at compile time via `const fn` for zero runtime initialization overhead.
-* **Complete legal chess rules:** Full move generation covering double pawn pushes, *en passant*, kingside/queenside castling with path and check validation, and all underpromotions.
-* **FEN support:** Native `GameState::fen` parser supporting both full 6-part and shortened 4-part FEN strings.
+
+- **Bitboards:** 12 `u64` bitboards and lightweight `Undo` structures for make/unmake operations.
+- **Compile-time attack tables:** Knight, king, and sliding ray tables generated using `const fn`.
+- **Move generation:** Pseudo-legal moves with king safety validation, including castling, en passant, double pawn pushes, and all four promotion types.
+- **FEN support:** Load custom positions and apply UCI move sequences.
+- **Draw detection:** Stalemate, threefold repetition tracking, and the fifty-move rule.
 
 ### Search & Evaluation
-* **Negamax with Alpha-Beta pruning:** Efficient game-tree search with depth-adjusted checkmate scoring (preferring faster mates) and stalemate detection.
-* **Iterative deepening & time management:** Dynamic time allocation based on remaining clock and increment (`wtime`, `btime`, `winc`, `binc`) with periodic timeout checks and a guaranteed depth-1 legal move fallback.
-* **Evaluation:** Fast handcrafted evaluation combining material balance, pawn chain defense bonuses, and territorial aggression. (will be extended in the future)
 
+- **Negamax with alpha-beta pruning** and iterative deepening.
+- **Quiescence search:** Searches captures, promotions, and legal check evasions beyond the nominal search depth to reduce the horizon effect. Includes stand pat and a safety depth limit.
+- **Move ordering:** MVV-LVA captures, promotion priorities, transposition table moves, and previous root iteration scores.
+- **Static evaluation:** Material balance, defended pawns, and territorial aggression.
+
+### Position Hashing & Transposition Table
+
+- **Zobrist hashing:** Compile-time keys and incremental hash updates during search.
+- **64 MB transposition table:** Stores scores, depths, bound types, and best moves, with age-aware replacement and reuse across searches.
+
+### Time Management & UCI
+
+- Dynamic time allocation based on remaining clock and increment.
+- Dedicated search worker and atomic stop signal; the search itself is single-threaded.
+- Fixed-depth, time-controlled, and infinite search modes, with interruption support.
 
 ---
 
 ## Playing Strength
 
-Estimated strength: **~1475 ELO** (measured in a 48-game time-controlled CuteChess gauntlet against Stockfish with zero crashes or time losses).
+Estimated strength: **around 1600 Elo** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
 
-| Opponent | Score |
-| :--- | :---: |
-| Stockfish (1320 ELO) | 84.4% |
-| Stockfish (1500 ELO) | 28.1% |
-| Stockfish (1800 ELO) | 9.4% (1.5 / 16) |
+| Opponent (configured UCI Elo) | Games | Wins | Draws | Losses | ChessBot score |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Stockfish 1500 | 40 | 24 | 2 | 14 | 62.5% |
+| Stockfish 1700 | 40 | 15 | 3 | 22 | 41.25% |
+| Stockfish 2000 | 40 | 4 | 0 | 36 | 10.0% |
+| **Total** | **120** | **43** | **5** | **72** | **37.9%** |
+
+### Quiescence Search Improvement
+
+A separate 50-game time-controlled match against the previous version produced:
+
+| Metric | Result |
+| :--- | ---: |
+| Wins / draws / losses | 24 / 18 / 8 |
+| Score | 66.0% |
+| Estimated Elo difference | +115.2 ± 80.4 |
+| Likelihood of superiority | 99.8% |
+
+These are benchmark-specific estimates, not official ratings. Stockfish's configured UCI Elo is not necessarily its actual strength at the tested time control.\
+*Also, This test was done 12/05/2026, it can be outdated*
 
 ---
 
@@ -38,15 +67,15 @@ Estimated strength: **~1475 ELO** (measured in a 48-game time-controlled CuteChe
 
 ```text
 src/
-├── main.rs            # Entry point, CLI flag parsing (--ascii), and main UCI loop
-├── uci.rs             # UCI protocol parser and ASCII debug board/move printers
+├── main.rs            # Entry point, CLI flags, UCI loop, and worker state
+├── uci.rs             # UCI commands, search worker lifecycle, and ASCII debug mode
 ├── board.rs           # GameState bitboards, FEN parser, make/unmake, attack detection
 ├── movespreloader.rs  # Compile-time (const fn) attack and sliding ray lookup tables
 ├── movegen.rs         # Pseudo-legal move generator and Perft test suite
-├── search.rs          # Iterative deepening, Negamax with Alpha-Beta, time management
+├── search.rs          # Negamax, quiescence search, move ordering, time management
 ├── eval.rs            # Static position evaluation
 ├── tt.rs              # Zobrist-hash transposition table for caching search results
-└── zobrist.rs         # Zobrist hashing keys and logics
+└── zobrist.rs         # Zobrist hashing and compile-time key generation
 ```
 
 ---
@@ -55,7 +84,7 @@ src/
 
 ### Option 1: Play in a Chess GUI (Recommended)
 
-Any UCI-compatible GUI works out of the box. **[En Croissant](https://encroissant.org/)** is recommended for everyday play, while **CuteChess** is ideal for automated engine-vs-engine matches.
+ChessBot can be used with compatible UCI chess GUIs. **[En Croissant](https://encroissant.org/)** is recommended for everyday play, while **CuteChess** is ideal for automated engine-vs-engine matches.
 
 1. Download the latest pre-compiled binary (`ChessBot` for Linux or `ChessBot.exe` for Windows) from the **[Releases](https://github.com/VojtechReznicek/ChessBot/releases)** page.
    *(On Linux, grant execution permissions with `chmod +x ChessBot`.)*
@@ -67,7 +96,7 @@ Any UCI-compatible GUI works out of the box. **[En Croissant](https://encroissan
 Requires the [Rust toolchain](https://rustup.rs/).
 
 ```bash
-git clone [https://github.com/VojtechReznicek/ChessBot.git](https://github.com/VojtechReznicek/ChessBot.git)
+git clone https://github.com/VojtechReznicek/ChessBot.git
 cd ChessBot
 cargo build --release
 ```
@@ -82,6 +111,12 @@ To run the unit tests and Perft verification suite (release mode is recommended 
 cargo test --release
 ```
 
+To run the search benchmark:
+
+```bash
+cargo test --release bench_move_ordering -- --nocapture
+```
+
 ### Terminal / ASCII Mode
 
 ChessBot includes a built-in `--ascii` flag for visual board inspection and manual UCI testing directly in the terminal. For exact CLI usage and example UCI commands, see the latest **[Release Notes](https://github.com/VojtechReznicek/ChessBot/releases)**.
@@ -90,21 +125,28 @@ ChessBot includes a built-in `--ascii` flag for visual board inspection and manu
 
 ## Supported UCI Commands
 
-`uci` · `isready` · `position [startpos | fen <fenstring>] [moves ...]` · `go [depth <x> | wtime <ms> btime <ms> winc <ms> binc <ms>]` · `quit`
+| Command | Description |
+| :--- | :--- |
+| `uci` | Let the engine identify itself|
+| `isready` | Check engine readiness |
+| `ucinewgame` | Clear search history and transposition table |
+| `position startpos` | Load the starting position |
+| `position fen <fenstring>` | Load a custom position |
+| `position ... moves <moves>` | Apply a sequence of moves |
+| `go depth <n>` | Search to a specified depth |
+| `go wtime <ms> btime <ms> winc <ms> binc <ms>` | Search using clock and increment |
+| `go infinite` | Search without a time limit |
+| `stop` | Request search interruption and the best move |
+| `quit` | Shut down the engine |
+
 
 ---
 
 ## Roadmap
 
-* 3 repeats Chess rule
-* Full move ordering (wiring up MVV-LVA captures, promotions, and killer moves)
-* Quiescence search to eliminate horizon-effect blunders
-* Piece-Square Tables (PST) for stronger positional play
-
-
----
-
-## AI in this project
-I use AI for making more readable texts and commit messages, example FEN strings for testing (I write the tests but AI gives me the input FEN strings), and formating documentation I write to make it prettier. All the code is handwritten and all the technical decisions are made by me
-
-
+- [ ] Piece-square tables (PST)
+- [ ] Overall better evaluation
+- [ ] UCI search statistics (`info depth`, `score`, `nodes`, `nps`, `pv`)
+- [ ] Separate move generator for quiescence search
+- [ ] Magic bitboards
+- [ ] Further move ordering and search optimizations
