@@ -433,4 +433,93 @@ mod tests {
             total_nodes, total_ms, nps
         );
     }
+
+    fn run_qsearch(fen: &str) -> (i32, i32, u64) {
+        let mut board = GameState::fen(fen);
+        let original_board = board;
+        let static_eval = evaluate(&board);
+        let mut history: Vec<u64> = Vec::new();
+
+        let mut time = TimeManagement {
+            limit: Duration::MAX,
+            start: Instant::now(),
+            nodes_passed: 0,
+            stopped: false,
+            stop_signal: Arc::new(AtomicBool::new(false)),
+        };
+
+        let score = quiescence_search(
+            &mut board,
+            -10_000_000,
+            10_000_000,
+            &mut time,
+            &mut history,
+            0,
+        );
+
+        // (The search did not modify the original state)
+        assert_eq!(board, original_board);
+        assert!(history.is_empty());
+        assert!(!time.stopped);
+
+        (score, static_eval, time.nodes_passed)
+    }
+
+    #[test]
+    fn test_qsearch_quiet_position() {
+        let (score, static_eval, _) = run_qsearch(
+            "7k/8/8/8/8/8/8/3Q2K1 w - - 0 1"
+        );
+
+        assert_eq!(score, static_eval);
+    }
+
+    #[test]
+    fn test_qsearch_stand_pat() {
+        // Capturing the rook would lose the queen to a pawn
+        let (score, static_eval, _) = run_qsearch(
+            "7k/8/4p3/3r4/8/8/8/3Q2K1 w - - 0 1"
+        );
+
+        assert_eq!(score, static_eval);
+    }
+
+    #[test]
+    fn test_qsearch_profitable_capture() {
+        // The white queen can capture an undefended rook
+        let (score, static_eval, _) = run_qsearch(
+            "7k/8/8/3r4/8/8/8/3Q2K1 w - - 0 1"
+        );
+
+        assert!(score > static_eval);
+    }
+
+    #[test]
+    fn test_qsearch_checkmate() {
+        let (score, _, _) = run_qsearch(
+            "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"
+        );
+
+        assert_eq!(score, -100_000);
+    }
+
+    #[test]
+    fn test_qsearch_stalemate() {
+        let (score, _, _) = run_qsearch(
+            "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"
+        );
+
+        assert_eq!(score, 0);
+    }
+
+    #[test]
+    fn test_qsearch_check_evasion() {
+        // White is in check and must make a quiet king move
+        let (score, _, nodes) = run_qsearch(
+            "k6r/8/8/8/8/8/8/7K w - - 0 1"
+        );
+
+        assert!(nodes > 1);
+        assert!(score > -100_000);
+    }
 }
