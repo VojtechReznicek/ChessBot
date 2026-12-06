@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
-use crate::board::{GameState, SideToMove, k, K, B, P, R, Q};
+use crate::board::{GameState, SideToMove, k, K, B, P, R, Q, N};
 use crate::eval::{evaluate, PIECE_VALUES};
 use crate::movegen::{generate_moves, Move, Flag};
 use crate::tt::{NodeType, TranspositionTable};
@@ -307,7 +307,7 @@ fn priority_score(board: &GameState, mov: &Move, hash_move: Option<Move>) -> i32
             (PIECE_VALUES[B] - PIECE_VALUES[P]) * 10
         },
         Flag::PromoteKnight => {
-            (PIECE_VALUES[B] - PIECE_VALUES[P]) * 10
+            (PIECE_VALUES[N] - PIECE_VALUES[P]) * 10
         },
         Flag::PromoteRook => {
             (PIECE_VALUES[R] - PIECE_VALUES[P]) * 10
@@ -322,7 +322,7 @@ fn priority_score(board: &GameState, mov: &Move, hash_move: Option<Move>) -> i32
         },
         Flag::PromoteKnightCapture => {
             let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
-            victim_val * 10 + (PIECE_VALUES[K] - PIECE_VALUES[P]) * 10
+            victim_val * 10 + (PIECE_VALUES[N] - PIECE_VALUES[P]) * 10
         },
         Flag::PromoteRookCapture => {
             let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
