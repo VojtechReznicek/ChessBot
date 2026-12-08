@@ -8,6 +8,7 @@ mod eval;
 mod search;
 mod zobrist;
 mod tt;
+mod pst;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
