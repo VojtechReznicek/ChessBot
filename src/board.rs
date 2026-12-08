@@ -23,6 +23,10 @@ pub const b: usize = 8;
 pub const r: usize = 9;
 pub const q: usize = 10;
 pub const k: usize = 11;
+pub const PHASE_VALUES: [u8; 12] = [
+    0, 1, 1, 2, 4, 0,
+    0, 1, 1, 2, 4, 0,
+];
 
 #[derive(Debug, Eq, PartialEq, Copy, Clone)]
 /// The main structure containing all important information about the current game state
@@ -35,6 +39,7 @@ pub struct GameState {
     pub castling_rights: CastlingRights,
     pub halfmove_clock: u8,
     pub hash: u64,
+    pub phase: u8,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SideToMove {
@@ -55,6 +60,7 @@ pub struct Undo {
     pub en_passant_mask: u64,
     pub halfmove_clock: u8,
     pub hash: u64,
+    pub phase: u8,
 }
 
 impl GameState {
@@ -93,6 +99,7 @@ impl GameState {
             halfmove_clock,
             en_passant_mask,
             hash: 0,
+            phase: 24,
         };
 
         state.hash = hash_position(&state);
@@ -111,19 +118,20 @@ impl GameState {
         let mut pieces = [0; 12];
         let mut row: usize = 7;
         let mut col: usize = 0;
+        let mut phase: u8 = 0;
         for i in board_part.chars() {
             match i {
                 'P' => pieces[P] |= 1u64 << col + row * 8,
-                'N' => pieces[N] |= 1u64 << col + row * 8,
-                'B' => pieces[B] |= 1u64 << col + row * 8,
-                'R' => pieces[R] |= 1u64 << col + row * 8,
-                'Q' => pieces[Q] |= 1u64 << col + row * 8,
+                'N' => { pieces[N] |= 1u64 << col + row * 8; phase += 1 },
+                'B' => { pieces[B] |= 1u64 << col + row * 8; phase += 1 },
+                'R' => { pieces[R] |= 1u64 << col + row * 8; phase += 2 },
+                'Q' => { pieces[Q] |= 1u64 << col + row * 8; phase += 4 },
                 'K' => pieces[K] |= 1u64 << col + row * 8,
                 'p' => pieces[p] |= 1u64 << col + row * 8,
-                'n' => pieces[n] |= 1u64 << col + row * 8,
-                'b' => pieces[b] |= 1u64 << col + row * 8,
-                'r' => pieces[r] |= 1u64 << col + row * 8,
-                'q' => pieces[q] |= 1u64 << col + row * 8,
+                'n' => { pieces[n] |= 1u64 << col + row * 8; phase += 1 },
+                'b' => { pieces[b] |= 1u64 << col + row * 8; phase += 1 },
+                'r' => { pieces[r] |= 1u64 << col + row * 8; phase += 2 },
+                'q' => { pieces[q] |= 1u64 << col + row * 8; phase += 4 },
                 'k' => pieces[k] |= 1u64 << col + row * 8,
                 '1'..='8' => {col += i.to_digit(10).unwrap() as usize; continue},
                 '/' => {row -= 1; col = 0; continue},
@@ -160,6 +168,7 @@ impl GameState {
             halfmove_clock,
             en_passant_mask,
             hash: 0,
+            phase
         };
 
         state.hash = hash_position(&state);
@@ -196,6 +205,7 @@ impl GameState {
                 for i in 0..12 {
                     if (self.bitboards[i] & to_mask) != 0 {   // Capture
                         self.bitboards[i] &= !to_mask;
+                        self.phase -= PHASE_VALUES[i];
                         break;
                     }
                 }
@@ -209,6 +219,7 @@ impl GameState {
                         _ => unreachable!()
                     };
                     self.bitboards[promoting_type] ^= to_mask;
+                    self.phase += PHASE_VALUES[promoting_type];
                 } else {    // Black pawn promoting
                     self.bitboards[p] ^= from_mask;
                     let promoting_type = match m.as_bytes()[4] {
@@ -219,6 +230,7 @@ impl GameState {
                         _ => unreachable!()
                     };
                     self.bitboards[promoting_type] ^= to_mask;
+                    self.phase += PHASE_VALUES[promoting_type];
                 }
                 self.halfmove_clock = 0;
             } else {  // Normal move, castle, En Passant
@@ -229,6 +241,7 @@ impl GameState {
                         self.bitboards[i] &= !to_mask;
                         captured_a_piece = true;
                         self.halfmove_clock = 0;
+                        self.phase -= PHASE_VALUES[i];
                         break;
                     }
                 }
@@ -326,6 +339,7 @@ impl GameState {
         let old_halfmove_clock = self.halfmove_clock;
         let old_hash = self.hash;
         let mut captured_piece = None;
+        let old_phase = self.phase;
         //
 
         // Deleting old castling and en passant
@@ -375,6 +389,7 @@ impl GameState {
                     self.bitboards[i] ^= to_mask;
                     self.hash ^= KEYS.pieces[i][to_mask.trailing_zeros() as usize];
                     captured_piece = Some(i);
+                    self.phase -= PHASE_VALUES[i];
                     break;
                 }
             }
@@ -460,17 +475,19 @@ impl GameState {
         else if mov.flag == Flag::PromoteBishop || mov.flag == Flag::PromoteKnight || mov.flag == Flag::PromoteRook || mov.flag == Flag::PromoteQueen
             || mov.flag == Flag::PromoteBishopCapture || mov.flag == Flag::PromoteKnightCapture || mov.flag == Flag::PromoteRookCapture || mov.flag == Flag::PromoteQueenCapture
         {
-            if self.side_to_move == White {
-                if mov.flag == Flag::PromoteBishopCapture || mov.flag == Flag::PromoteKnightCapture || mov.flag == Flag::PromoteRookCapture || mov.flag == Flag::PromoteQueenCapture {
-                    for i in enemy_pieces_indexes {
-                        if (self.bitboards[i] & to_mask) != 0 { // Capture
-                            self.bitboards[i] ^= to_mask;
-                            captured_piece = Some(i);
-                            self.hash ^= KEYS.pieces[i][to_mask.trailing_zeros() as usize];
-                            break;
-                        }
+            if mov.flag == Flag::PromoteBishopCapture || mov.flag == Flag::PromoteKnightCapture || mov.flag == Flag::PromoteRookCapture || mov.flag == Flag::PromoteQueenCapture {
+                for i in enemy_pieces_indexes {
+                    if (self.bitboards[i] & to_mask) != 0 { // Capture
+                        self.bitboards[i] ^= to_mask;
+                        captured_piece = Some(i);
+                        self.hash ^= KEYS.pieces[i][to_mask.trailing_zeros() as usize];
+                        self.phase -= PHASE_VALUES[i];
+                        break;
                     }
                 }
+            }
+            if self.side_to_move == White {
+
                 self.bitboards[P] ^= from_mask;
                 self.hash ^= KEYS.pieces[P][from_mask.trailing_zeros() as usize];
                 let i = match mov.flag {
@@ -481,18 +498,10 @@ impl GameState {
                     _ => unreachable!(),
                 };
                 self.bitboards[i] ^= to_mask;
+                self.phase += PHASE_VALUES[i];
                 self.hash ^= KEYS.pieces[i][to_mask.trailing_zeros() as usize];
             } else {
-                if mov.flag == Flag::PromoteBishopCapture || mov.flag == Flag::PromoteKnightCapture || mov.flag == Flag::PromoteRookCapture || mov.flag == Flag::PromoteQueenCapture {
-                    for i in enemy_pieces_indexes {
-                        if (self.bitboards[i] & to_mask) != 0 { // Capture
-                            self.bitboards[i] ^= to_mask;
-                            captured_piece = Some(i);
-                            self.hash ^= KEYS.pieces[i][to_mask.trailing_zeros() as usize];
-                            break;
-                        }
-                    }
-                }
+
                 self.bitboards[p] ^= from_mask;
                 self.hash ^= KEYS.pieces[p][from_mask.trailing_zeros() as usize];
                 let i = match mov.flag {
@@ -503,6 +512,7 @@ impl GameState {
                     _ => unreachable!(),
                 };
                 self.bitboards[i] ^= to_mask;
+                self.phase += PHASE_VALUES[i];
                 self.hash ^= KEYS.pieces[i][to_mask.trailing_zeros() as usize];
             }
             self.halfmove_clock = 0;
@@ -541,6 +551,7 @@ impl GameState {
             en_passant_mask: old_en_passant_mask,
             halfmove_clock: old_halfmove_clock,
             hash: old_hash,
+            phase: old_phase,
         }
     }
     pub fn unmake_move(&mut self, mov: Move, undo: Undo) {
@@ -647,6 +658,9 @@ impl GameState {
                 self.bitboards[captured.unwrap()] ^= to_mask;
             }
         }
+
+        self.phase = undo.phase;
+
     }
 
     pub fn is_attacked(&self, square: u8, attacked_by_white: bool) -> bool {
