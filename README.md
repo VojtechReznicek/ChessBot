@@ -150,3 +150,5 @@ ChessBot includes a built-in `--ascii` flag for visual board inspection and manu
 - [ ] Separate move generator for quiescence search
 - [ ] Magic bitboards
 - [ ] Further move ordering and search optimizations
+
+> Note: This README was edited by AI
