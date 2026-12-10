@@ -142,6 +142,17 @@ ChessBot includes a built-in `--ascii` flag for visual board inspection and manu
 
 ---
 
+## Performance Profiling
+
+ChessBot includes a reproducible CPU profiling workflow
+for identifying performance bottlenecks and measuring
+the impact of engine optimizations.
+
+See [Profiling documentation](profiling/README.md)
+for methodology, results and usage instructions.
+
+---
+
 ## Roadmap
 
 - [ ] Piece-square tables (PST)

@@ -522,4 +522,13 @@ mod tests {
         assert!(nodes > 1);
         assert!(score > -100_000);
     }
+
+
+    #[test]
+    #[ignore]
+    fn profile_search() {
+        for _ in 0..25 {
+            bench_move_ordering();
+        }
+    }
 }
