@@ -37,21 +37,21 @@ pub enum Flag {
 }
 
 pub fn generate_moves(board: &GameState) -> Vec<Move> {
-    let mut moves = Vec::new();
+    let mut moves:Vec<Move> = Vec::with_capacity(64);
     let white_pieces = board.bitboards[P] | board.bitboards[N] | board.bitboards[B] | board.bitboards[R] | board.bitboards[Q] | board.bitboards[K];
     let black_pieces = board.bitboards[p] | board.bitboards[n] | board.bitboards[b] | board.bitboards[r] | board.bitboards[q] | board.bitboards[k];
     let occupancy = white_pieces | black_pieces;
-    moves.append(&mut generate_knight_moves(board, white_pieces, black_pieces));
-    moves.append(&mut generate_king_moves(board, white_pieces, black_pieces, occupancy));
-    moves.append(&mut generate_pawn_moves(board,white_pieces, black_pieces, occupancy));
-    moves.append(&mut generate_rook_moves(board, white_pieces, black_pieces, occupancy));
-    moves.append(&mut generate_bishop_moves(board, white_pieces, black_pieces, occupancy));
+    generate_knight_moves(board, white_pieces, black_pieces, &mut moves);
+    generate_king_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
+    generate_pawn_moves(board,white_pieces, black_pieces, occupancy, &mut moves);
+    generate_rook_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
+    generate_bishop_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
 
     moves
 }
 
-fn generate_knight_moves(board: &GameState, white_pieces: u64, black_pieces: u64) -> Vec<Move> {
-    let mut knight_moves = Vec::new();
+fn generate_knight_moves(board: &GameState, white_pieces: u64, black_pieces: u64, knight_moves: &mut Vec<Move>) {
+
     let (mut knights, friendly_pieces, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[N], white_pieces, black_pieces)
     } else {
@@ -84,14 +84,12 @@ fn generate_knight_moves(board: &GameState, white_pieces: u64, black_pieces: u64
 
         knights &= knights - 1;
     }
-    knight_moves
 }
 
 
 
 
-fn generate_king_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64) -> Vec<Move> {
-    let mut king_moves = Vec::new();
+fn generate_king_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64, king_moves: &mut Vec<Move>) {
 
     let (mut kings, friendly_pieces, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[K], white_pieces, black_pieces)
@@ -124,16 +122,13 @@ fn generate_king_moves(board: &GameState, white_pieces: u64, black_pieces: u64, 
             legal_captures_mask &= legal_captures_mask - 1;
         }
 
-        king_moves.append(check_for_castle(board, king_square, occupancy).as_mut());
+        check_for_castle(board, king_square, occupancy, king_moves);
 
         kings &= kings - 1;
     }
-
-    king_moves
 }
 
-fn check_for_castle(board: &GameState, king_square: u8, occupancy: u64) -> Vec<Move> {
-    let mut result: Vec<Move> = Vec::new();
+fn check_for_castle(board: &GameState, king_square: u8, occupancy: u64, result: &mut Vec<Move>) {
     if king_square == 4 { // Castle
 
         if !board.is_attacked(king_square, false) {
@@ -181,11 +176,9 @@ fn check_for_castle(board: &GameState, king_square: u8, occupancy: u64) -> Vec<M
         }
 
     }
-    result
 }
 
-fn generate_pawn_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64) -> Vec<Move> {
-    let mut pawn_moves = Vec::new();
+fn generate_pawn_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64, pawn_moves: &mut Vec<Move>) {
     if board.side_to_move == SideToMove::White{
         let white_pawns = board.bitboards[P];
         let mut basic_moves_mask = white_pawns << 8 & !occupancy;
@@ -366,12 +359,10 @@ fn generate_pawn_moves(board: &GameState, white_pieces: u64, black_pieces: u64, 
 
     }
 
-    pawn_moves
 }
 
 
-fn generate_rook_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64) -> Vec<Move> {
-    let mut rook_moves = Vec::new();
+fn generate_rook_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64, rook_moves: &mut Vec<Move>) {
 
     let (mut rooks, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[R] | board.bitboards[Q], black_pieces)
@@ -412,17 +403,14 @@ fn generate_rook_moves(board: &GameState, white_pieces: u64, black_pieces: u64, 
         };
 
         let all_rays = north_ray | west_ray | south_ray | east_ray;
-        rook_moves.append(&mut rays_to_moves(rook_index, all_rays, occupancy, enemy_pieces));
+        rays_to_moves(rook_index, all_rays, occupancy, enemy_pieces, rook_moves);
 
         rooks &= rooks - 1;
     }
 
-
-    rook_moves
 }
 
-fn generate_bishop_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64) -> Vec<Move> {
-    let mut moves = Vec::new();
+fn generate_bishop_moves(board: &GameState, white_pieces: u64, black_pieces: u64, occupancy: u64, bishop_moves: &mut Vec<Move>) {
 
     let (mut bishops, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[B] | board.bitboards[Q], black_pieces)
@@ -458,16 +446,14 @@ fn generate_bishop_moves(board: &GameState, white_pieces: u64, black_pieces: u64
         else { SOUTH_WEST_ATTACKS[bishop_index] };
 
         let all_rays = northeast_ray | northwest_ray | southeast_ray | southwest_ray;
-        moves.append(&mut rays_to_moves(bishop_index as u8, all_rays, occupancy, enemy_pieces));
+        rays_to_moves(bishop_index as u8, all_rays, occupancy, enemy_pieces, bishop_moves);
 
         bishops &= bishops - 1;
     }
 
-    moves
 }
 
-fn rays_to_moves(my_index: u8, all_rays: u64, occupancy: u64, enemy_pieces: u64) -> Vec<Move> {
-    let mut moves = Vec::new();
+fn rays_to_moves(my_index: u8, all_rays: u64, occupancy: u64, enemy_pieces: u64, moves: &mut Vec<Move>) {
     let mut normal_rays = all_rays & !occupancy;
     let mut captures = all_rays & enemy_pieces;
     while normal_rays != 0 {
@@ -486,7 +472,6 @@ fn rays_to_moves(my_index: u8, all_rays: u64, occupancy: u64, enemy_pieces: u64)
         });
         captures &= captures - 1;
     }
-    moves
 }
 
 

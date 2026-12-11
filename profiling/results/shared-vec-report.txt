@@ -1,0 +1,38 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 6K of event 'cpu-clock:u'
+# Event count (approx.): 6680039940
+#
+# Overhead  Command          Shared Object              Symbol                                                                                                                                                                                                                                                                                                                                                                                                                     
+# ........  ...............  .........................  ...........................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    23.42%  search::tests::  ChessBot-ec87840039f9606c  [.] ChessBot::movegen::generate_moves
+    13.78%  search::tests::  ChessBot-ec87840039f9606c  [.] <ChessBot::board::GameState>::is_attacked
+    12.85%  search::tests::  ChessBot-ec87840039f9606c  [.] ChessBot::search::quiescence_search
+    11.95%  search::tests::  ChessBot-ec87840039f9606c  [.] <ChessBot::board::GameState>::make_move
+     7.91%  search::tests::  ChessBot-ec87840039f9606c  [.] core::slice::sort::shared::smallsort::small_sort_network::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     4.52%  search::tests::  ChessBot-ec87840039f9606c  [.] ChessBot::search::priority_score
+     4.28%  search::tests::  ChessBot-ec87840039f9606c  [.] ChessBot::search::sort_moves
+     3.71%  search::tests::  ChessBot-ec87840039f9606c  [.] <ChessBot::board::GameState>::unmake_move
+     3.32%  search::tests::  ChessBot-ec87840039f9606c  [.] <alloc::vec::Vec<ChessBot::movegen::Move>>::retain::<ChessBot::search::quiescence_search::{closure#0}>
+     3.00%  search::tests::  ChessBot-ec87840039f9606c  [.] ChessBot::search::tests::bench_move_ordering
+     2.63%  search::tests::  ChessBot-ec87840039f9606c  [.] <ChessBot::board::GameState>::index_pos_to_piece_type
+     1.70%  search::tests::  ChessBot-ec87840039f9606c  [.] <alloc::vec::Vec<(i32, u32)> as alloc::vec::spec_from_iter::SpecFromIter<(i32, u32), core::iter::adapters::map::Map<core::iter::adapters::enumerate::Enumerate<core::iter::adapters::map::Map<core::slice::iter::Iter<ChessBot::movegen::Move>, ChessBot::search::sort_moves::{closure#0}>>, <[ChessBot::movegen::Move]>::sort_by_cached_key<i32, ChessBot::search::sort_moves::{closure#0}>::{closure#0}>>>::from_iter
+     1.59%  search::tests::  ChessBot-ec87840039f9606c  [.] core::slice::sort::shared::smallsort::insertion_sort_shift_left::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     1.46%  search::tests::  ChessBot-ec87840039f9606c  [.] core::slice::sort::unstable::quicksort::quicksort::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     0.90%  search::tests::  libc.so.6                  [.] malloc
+     0.89%  search::tests::  libc.so.6                  [.] cfree@GLIBC_2.2.5
+     0.86%  search::tests::  ChessBot-ec87840039f9606c  [.] ChessBot::search::inner_negamax
+     0.41%  search::tests::  ChessBot-ec87840039f9606c  [.] core::slice::sort::unstable::ipnsort::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     0.20%  search::tests::  ChessBot-ec87840039f9606c  [.] __rustc::__rust_no_alloc_shim_is_unstable_v2
+     0.18%  search::tests::  ChessBot-ec87840039f9606c  [.] __rustc::__rust_dealloc
+     0.15%  search::tests::  libc.so.6                  [.] __memmove_avx_unaligned_erms
+     0.14%  search::tests::  ChessBot-ec87840039f9606c  [.] __rustc::__rdl_alloc
+
+
+#
+# (Tip: To only collect call graph on one event use perf record -e cpu/cpu-cycles,callgraph=1/,branches ; perf report --show-ref-call-graph)
+#
