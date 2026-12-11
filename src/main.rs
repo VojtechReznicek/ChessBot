@@ -1,22 +1,20 @@
 //! This is the main file with the main loop
 
 mod board;
-mod uci;
-mod movegen;
-mod movespreloader;
 mod eval;
+mod movegen;
 mod search;
-mod zobrist;
 mod tt;
-mod pst;
+mod uci;
+mod zobrist;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::thread::JoinHandle;
+
 use crate::board::GameState;
 use crate::tt::TranspositionTable;
 use crate::uci::get_input;
-
 
 fn main() {
     let mut transposition_table = Some(TranspositionTable::with_size_mb(64));
@@ -39,7 +37,15 @@ fn main() {
         if input.is_empty() {
             continue;
         }
-        uci::parse_uci(&input, &mut board, ascii_mode, &mut transposition_table, &mut history, &mut search_thread, &mut stop_signal);
+        uci::parse_uci(
+            &input,
+            &mut board,
+            ascii_mode,
+            &mut transposition_table,
+            &mut history,
+            &mut search_thread,
+            &mut stop_signal,
+        );
     }
 }
 

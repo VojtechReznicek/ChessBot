@@ -1,19 +1,24 @@
 //! This module handles all the UCI (universal chess interface) communications.
 //! There are also debug functions like printing the board to the console. They launch only when --ascii argument is given
-
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use crate::board::{index_to_algebraic, GameState, SideToMove};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::{self, JoinHandle};
+
+use crate::board::{GameState, SideToMove, index_to_algebraic};
 use crate::eval::evaluate;
 use crate::movegen::{Flag, Move};
 use crate::search::root_negamax;
 use crate::tt::TranspositionTable;
-use std::{thread};
-use std::sync::atomic::Ordering;
-use std::thread::JoinHandle;
 
-pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, transposition_table: &mut Option<TranspositionTable>, history: &mut Vec<u64>,
-                 search_thread: &mut Option<JoinHandle<TranspositionTable>>, stop_signal: &mut Arc<AtomicBool>) {
+pub fn parse_uci(
+    input: &[String],
+    board: &mut GameState,
+    ascii_mode: bool,
+    transposition_table: &mut Option<TranspositionTable>,
+    history: &mut Vec<u64>,
+    search_thread: &mut Option<JoinHandle<TranspositionTable>>,
+    stop_signal: &mut Arc<AtomicBool>,
+) {
     if input.is_empty() {
         return;
     }
@@ -22,10 +27,10 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             println!("id name ChessBot");
             println!("id author VojtechReznicek");
             println!("uciok");
-        },
+        }
         "isready" => {
             println!("readyok")
-        },
+        }
         "position" => {
             stop_search(search_thread, transposition_table, stop_signal);
             history.clear();
@@ -45,17 +50,21 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             if ascii_mode {
                 print_board(board);
             }
-        },
+        }
         "go" => {
             stop_search(search_thread, transposition_table, stop_signal);
 
             if ascii_mode {
                 let moves = crate::movegen::generate_moves(board);
-                println!("Position's value for the player on the move: {}", evaluate(board));
+                println!(
+                    "Position's value for the player on the move: {}",
+                    evaluate(board)
+                );
                 if board.side_to_move == SideToMove::White {
                     println!("(it's a white move)\n");
+                } else {
+                    println!("(it's a black move)\n");
                 }
-                else { println!("(it's a black move)\n"); }
 
                 print_generated_moves(&moves);
             }
@@ -65,7 +74,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             let mut depth: Option<i8> = None;
             let infinite = input.iter().any(|txt| txt == "infinite");
             if board.side_to_move == SideToMove::White {
-                for (i, txt) in input.iter().enumerate(){
+                for (i, txt) in input.iter().enumerate() {
                     if txt == "wtime" {
                         limit = input[i + 1].parse::<u64>().unwrap();
                     }
@@ -73,9 +82,8 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
                         increment = input[i + 1].parse::<u64>().unwrap();
                     }
                 }
-            }
-            else {
-                for (i, txt) in input.iter().enumerate(){
+            } else {
+                for (i, txt) in input.iter().enumerate() {
                     if txt == "btime" {
                         limit = input[i + 1].parse::<u64>().unwrap();
                     }
@@ -85,7 +93,7 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
                 }
             }
             if limit == 0 && increment == 0 {
-                for (i, txt) in input.iter().enumerate(){
+                for (i, txt) in input.iter().enumerate() {
                     if txt == "depth" {
                         depth = Some(input[i + 1].parse::<i8>().unwrap());
                     }
@@ -98,9 +106,17 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
             *stop_signal = Arc::new(AtomicBool::new(false));
             let worker_stop = Arc::clone(stop_signal);
 
-
             *search_thread = Some(thread::spawn(move || {
-                if let Some(best_move) = root_negamax(&mut search_board, depth, limit, increment, &mut search_tt, &mut search_history, worker_stop, infinite) {
+                if let Some(best_move) = root_negamax(
+                    &mut search_board,
+                    depth,
+                    limit,
+                    increment,
+                    &mut search_tt,
+                    &mut search_history,
+                    worker_stop,
+                    infinite,
+                ) {
                     let from_sq = index_to_algebraic(best_move.from);
                     let to_sq = index_to_algebraic(best_move.to);
 
@@ -113,28 +129,24 @@ pub fn parse_uci(input: &[String], board: &mut GameState, ascii_mode: bool, tran
                     };
 
                     println!("bestmove {}{}{}", from_sq, to_sq, flag_char);
-                }
-                else {  // checkmate
+                } else {
+                    // checkmate
                     println!("bestmove (none)");
                 }
 
-
                 search_tt
             }));
-
-        },
-        "stop" => {
-            stop_signal.store(true, Ordering::Relaxed)
         }
+        "stop" => stop_signal.store(true, Ordering::Relaxed),
         "ucinewgame" => {
             stop_search(search_thread, transposition_table, stop_signal);
             transposition_table.as_mut().unwrap().clear();
             history.clear();
-        },
+        }
         "quit" => {
             stop_search(search_thread, transposition_table, stop_signal);
             std::process::exit(0)
-        },
+        }
         _ => {}
     }
 }
@@ -145,13 +157,16 @@ pub fn get_input() -> Vec<String> {
     input.split_whitespace().map(|s| s.to_string()).collect()
 }
 
-fn stop_search(search_thread: &mut Option<JoinHandle<TranspositionTable>>, transposition_table: &mut Option<TranspositionTable>, stop_signal: &Arc<AtomicBool>){
+fn stop_search(
+    search_thread: &mut Option<JoinHandle<TranspositionTable>>,
+    transposition_table: &mut Option<TranspositionTable>,
+    stop_signal: &Arc<AtomicBool>,
+) {
     if let Some(worker) = search_thread.take() {
         stop_signal.store(true, Ordering::Relaxed);
         *transposition_table = Some(worker.join().unwrap());
     }
 }
-
 
 pub fn print_generated_moves(moves: &Vec<Move>) {
     println!("--- Generated {} pseudo-legal moves ---", moves.len());
@@ -179,7 +194,6 @@ pub fn print_generated_moves(moves: &Vec<Move>) {
         println!("{}{}{}", from_sq, to_sq, flag_suffix);
     }
 }
-
 
 pub fn print_board(board: &GameState) {
     println!("  a b c d e f g h");

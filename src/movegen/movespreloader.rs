@@ -1,4 +1,4 @@
-//! This module preloads tables for easier move generation (in movegen.rs).
+//! This module preloads tables for easier move generation (in mod.rs).
 //! Preloaded table is an array of 64 u64 numbers (masks). So each table uses exactly 512 bytes in the memory.
 //! These tables are made to speed up the move generating process.
 //! Here they are being made in the compile-time in const functions and saved as const variables to not slow up the process in the runtime.
@@ -33,7 +33,6 @@ pub const SOUTH_WEST_ATTACKS: [u64; 64] = init_sliding_attacks(-1, -1);
 /// Preloaded table of all the possible south-east ray attacks
 pub const SOUTH_EAST_ATTACKS: [u64; 64] = init_sliding_attacks(-1, 1);
 
-
 const fn init_knight_attacks() -> [u64; 64] {
     let mut table: [u64; 64] = [0; 64];
     let mut i: usize = 0;
@@ -42,61 +41,45 @@ const fn init_knight_attacks() -> [u64; 64] {
         let row = i / 8;
         let col = i % 8;
 
-        attacks = attacks | if row > 1 { // able to do vertical moves (down)
-            let down_and_right = if col < 7 {
-                1u64 << (i - 8 * 2 + 1)
-            }
-            else { 0 };
+        attacks = attacks
+            | if row > 1 {
+                // able to do vertical moves (down)
+                let down_and_right = if col < 7 { 1u64 << (i - 8 * 2 + 1) } else { 0 };
 
-            let down_and_left = if col > 0 {
-                1u64 << (i - 8 * 2 - 1)
-            }
-            else { 0 };
-            down_and_right | down_and_left
-        }
-        else {
-            0
-        };
-        attacks = attacks | if row < 6 { // able to do vertical moves (up)
-            let up_and_right = if col < 7 {
-                1u64 << (i + 8 * 2 + 1)
-            }
-            else { 0 };
+                let down_and_left = if col > 0 { 1u64 << (i - 8 * 2 - 1) } else { 0 };
+                down_and_right | down_and_left
+            } else {
+                0
+            };
+        attacks = attacks
+            | if row < 6 {
+                // able to do vertical moves (up)
+                let up_and_right = if col < 7 { 1u64 << (i + 8 * 2 + 1) } else { 0 };
 
-            let up_and_left = if col > 0 {
-                1u64 << (i + 8 * 2 - 1)
-            }
-            else { 0 };
-            up_and_right | up_and_left
+                let up_and_left = if col > 0 { 1u64 << (i + 8 * 2 - 1) } else { 0 };
+                up_and_right | up_and_left
+            } else {
+                0
+            };
 
-        }
-        else { 0 };
-
-        attacks = attacks | if col > 1 { // able to do horizontal moves (left)
-            let left_and_up = if row < 7 {
-                1u64 << (i - 2 + 8)
-            }
-            else { 0 };
-            let left_and_down = if row > 0 {
-                1u64 << (i - 2 - 8)
-            }
-            else { 0 };
-            left_and_up | left_and_down
-        }
-        else { 0 };
-        attacks = attacks | if col < 6 { // able to do horizontal moves (right)
-            let right_and_up = if row < 7 {
-                1u64 << (i + 2 + 8)
-            }
-            else { 0 };
-            let right_and_down = if row > 0 {
-                1u64 << (i + 2 - 8)
-            }
-            else { 0 };
-            right_and_up | right_and_down
-        }
-        else { 0 };
-
+        attacks = attacks
+            | if col > 1 {
+                // able to do horizontal moves (left)
+                let left_and_up = if row < 7 { 1u64 << (i - 2 + 8) } else { 0 };
+                let left_and_down = if row > 0 { 1u64 << (i - 2 - 8) } else { 0 };
+                left_and_up | left_and_down
+            } else {
+                0
+            };
+        attacks = attacks
+            | if col < 6 {
+                // able to do horizontal moves (right)
+                let right_and_up = if row < 7 { 1u64 << (i + 2 + 8) } else { 0 };
+                let right_and_down = if row > 0 { 1u64 << (i + 2 - 8) } else { 0 };
+                right_and_up | right_and_down
+            } else {
+                0
+            };
 
         table[i] = attacks;
         i += 1;
@@ -106,7 +89,6 @@ const fn init_knight_attacks() -> [u64; 64] {
 // +- 8*2 +- 1    for vertical attacks
 // +- 2 +- 8      for horizontal attacks
 
-
 const fn init_king_attacks() -> [u64; 64] {
     let mut table: [u64; 64] = [0; 64];
     let mut i: usize = 0;
@@ -115,43 +97,32 @@ const fn init_king_attacks() -> [u64; 64] {
         let row = i / 8;
         let col = i % 8;
 
-        attacks = attacks | if row > 0 { // able to do vertical moves (down)
-            let down = 1u64 << (i - 8);
-            let down_and_right = if col < 7 {
-                1u64 << (i - 8 + 1)
-            }
-            else { 0 };
-            let down_and_left = if col > 0 {
-                1u64 << (i - 8 - 1)
-            }
-            else { 0 };
-            down_and_right | down_and_left | down
-        }
-        else { 0 };
+        attacks = attacks
+            | if row > 0 {
+                // able to do vertical moves (down)
+                let down = 1u64 << (i - 8);
+                let down_and_right = if col < 7 { 1u64 << (i - 8 + 1) } else { 0 };
+                let down_and_left = if col > 0 { 1u64 << (i - 8 - 1) } else { 0 };
+                down_and_right | down_and_left | down
+            } else {
+                0
+            };
 
-        attacks = attacks | if row < 7 { // able to do vertical moves (up)
-            let up = 1u64 << (i + 8);
-            let up_and_right = if col < 7 {
-                1u64 << (i + 8 + 1)
-            }
-            else { 0 };
-            let up_and_left = if col > 0 {
-                1u64 << (i + 8 - 1)
-            }
-            else { 0 };
-            up_and_right | up_and_left | up
-        }
-        else { 0 };
-
+        attacks = attacks
+            | if row < 7 {
+                // able to do vertical moves (up)
+                let up = 1u64 << (i + 8);
+                let up_and_right = if col < 7 { 1u64 << (i + 8 + 1) } else { 0 };
+                let up_and_left = if col > 0 { 1u64 << (i + 8 - 1) } else { 0 };
+                up_and_right | up_and_left | up
+            } else {
+                0
+            };
 
         // able to do horizontal moves
-        let right = if col < 7 {
-            1u64 << (i + 1)
-        } else { 0 };
+        let right = if col < 7 { 1u64 << (i + 1) } else { 0 };
 
-        let left = if col > 0 {
-            1u64 << (i - 1)
-        } else { 0 };
+        let left = if col > 0 { 1u64 << (i - 1) } else { 0 };
 
         attacks = attacks | right | left;
 
@@ -159,15 +130,13 @@ const fn init_king_attacks() -> [u64; 64] {
         i += 1;
     }
 
-
     table
 }
 // +- 8 (up and down)
 // +- 1 (right and left)
 // +- 8 +- 1 (diagonals)
 
-
-const fn init_sliding_attacks(row_step: i8, col_step: i8) ->  [u64; 64] {
+const fn init_sliding_attacks(row_step: i8, col_step: i8) -> [u64; 64] {
     let mut table: [u64; 64] = [0; 64];
     let mut i: usize = 0;
     while i < 64 {
@@ -212,7 +181,6 @@ mod tests {
                 moves &= moves - 1;
             }
         }
-
     }
 
     #[test]
@@ -237,5 +205,4 @@ mod tests {
             }
         }
     }
-
 }

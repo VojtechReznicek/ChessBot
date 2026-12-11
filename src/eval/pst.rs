@@ -1,22 +1,10 @@
-pub const MG_PST: [[i8; 64]; 6] = [
-    MG_PAWN,
-    MG_KNIGHT,
-    MG_BISHOP,
-    MG_ROOK,
-    MG_QUEEN,
-    MG_KING,
-];
-pub const EG_PST: [[i8; 64]; 6] = [
-    EG_PAWN,
-    EG_KNIGHT,
-    EG_BISHOP,
-    EG_ROOK,
-    EG_QUEEN,
-    EG_KING,
-];
+pub(super) const MG_PST: [[i8; 64]; 6] =
+    [MG_PAWN, MG_KNIGHT, MG_BISHOP, MG_ROOK, MG_QUEEN, MG_KING];
+pub(super) const EG_PST: [[i8; 64]; 6] =
+    [EG_PAWN, EG_KNIGHT, EG_BISHOP, EG_ROOK, EG_QUEEN, EG_KING];
 
 #[rustfmt::skip]
-pub const MG_PAWN: [i8; 64] = [
+const MG_PAWN: [i8; 64] = [
       0,   0,   0,   0,   0,   0,   0,   0, // Rank 1
       0,   0,   0, -15, -15,  15,  15,  15,
       0,   0,  10,  10,  10,  10,   0,   0,
@@ -28,7 +16,7 @@ pub const MG_PAWN: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const MG_KNIGHT: [i8; 64] = [
+const MG_KNIGHT: [i8; 64] = [
     -50, -40, -30, -30, -30, -30, -40, -50, // Rank 1
     -40, -20,   0,   5,   5,   0, -20, -40,
     -30,   5,  10,  15,  15,  10,   5, -30,
@@ -40,7 +28,7 @@ pub const MG_KNIGHT: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const MG_BISHOP: [i8; 64] = [
+const MG_BISHOP: [i8; 64] = [
     -30, -20, -20, -10, -10, -20, -20, -30, // Rank 1
     -20, -10,   0,   0,   0,   0, -10, -20,
     -10,   5,  10,  15,  15,  10,   5, -10,
@@ -52,7 +40,7 @@ pub const MG_BISHOP: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const MG_ROOK: [i8; 64] = [
+const MG_ROOK: [i8; 64] = [
       0,   5,  10,  15,  15,  10,   5,   0,
       0,   0,   5,  10,  10,   5,   0,   0,
       0,   0,   5,  10,  10,   5,   0,   0,
@@ -64,7 +52,7 @@ pub const MG_ROOK: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const MG_QUEEN: [i8; 64] = [
+const MG_QUEEN: [i8; 64] = [
       0,   5,  10,  15,  15,  10,   5,   0,
       0,   5,  10,  10,  10,  10,   5,   0,
      -5,   0,  10,  15,  15,  10,   0,  -5,
@@ -76,7 +64,7 @@ pub const MG_QUEEN: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const MG_KING: [i8; 64] = [
+const MG_KING: [i8; 64] = [
      20,  25,  30, -15, -15,   0,  30,  20, // Rank 1
       0,  -5, -10, -20, -20, -10,  -5,   0,
      -5, -10, -25, -30, -30, -25, -10,  -5,
@@ -87,13 +75,8 @@ pub const MG_KING: [i8; 64] = [
     -50, -50, -50, -50, -50, -50, -50, -50, // Rank 8
 ];
 
-
-
-
-
-
 #[rustfmt::skip]
-pub const EG_PAWN: [i8; 64] = [
+const EG_PAWN: [i8; 64] = [
      0,   0,   0,   0,   0,   0,   0,   0, // Rank 1
      0,   0,   0,   0,   0,   0,   0,   0,
      5,   5,   5,   5,   5,   5,   5,   5,
@@ -105,7 +88,7 @@ pub const EG_PAWN: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const EG_KNIGHT: [i8; 64] = [
+const EG_KNIGHT: [i8; 64] = [
     -50, -40, -30, -30, -30, -30, -40, -50, // Rank 1
     -40, -20,   0,   5,   5,   0, -20, -40,
     -30,   5,  10,  15,  15,  10,   5, -30,
@@ -117,7 +100,7 @@ pub const EG_KNIGHT: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const EG_BISHOP: [i8; 64] = [
+const EG_BISHOP: [i8; 64] = [
     -30, -20, -20, -10, -10, -20, -20, -30, // Rank 1
     -20, -10,   0,   0,   0,   0, -10, -20,
     -10,   5,  10,  15,  15,  10,   5, -10,
@@ -129,7 +112,7 @@ pub const EG_BISHOP: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const EG_ROOK: [i8; 64] = [
+const EG_ROOK: [i8; 64] = [
      0,   0,   5,   5,   5,   5,   0,   0, // Rank 1
      0,   0,   5,   5,   5,   5,   0,   0,
      0,   5,   5,  10,  10,   5,   5,   0,
@@ -141,7 +124,7 @@ pub const EG_ROOK: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const EG_QUEEN: [i8; 64] = [
+const EG_QUEEN: [i8; 64] = [
     -30, -20, -15, -10, -10, -15, -20, -30, // Rank 1
     -15, -10,  -5,   0,   0,  -5, -10, -15,
     -10,   0,  10,  15,  15,  10,   0, -10,
@@ -153,7 +136,7 @@ pub const EG_QUEEN: [i8; 64] = [
 ];
 
 #[rustfmt::skip]
-pub const EG_KING: [i8; 64] = [
+const EG_KING: [i8; 64] = [
     -15, -10, -10,   0,   0, -10, -10, -15, // Rank 1
     -10, -10,  -5,   0,   0,  -5, -10, -10,
     -10,   0,  10,  15,  15,  10,   0, -10,
