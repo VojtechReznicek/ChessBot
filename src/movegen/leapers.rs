@@ -1,13 +1,14 @@
-use crate::board::{GameState, K, N, SideToMove, k, n};
-
 use super::movespreloader::{KING_ATTACKS, KNIGHT_ATTACKS};
-use super::{Flag, Move};
+use super::{Flag, Move, MoveGenMode};
+use crate::board::{GameState, K, N, SideToMove, k, n};
+use crate::movegen::MoveGenMode::Normal;
 
 pub(super) fn generate_knight_moves(
     board: &GameState,
     white_pieces: u64,
     black_pieces: u64,
     knight_moves: &mut Vec<Move>,
+    mode: MoveGenMode,
 ) {
     let (mut knights, friendly_pieces, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[N], white_pieces, black_pieces)
@@ -20,16 +21,20 @@ pub(super) fn generate_knight_moves(
         let mut legal_moves_mask = KNIGHT_ATTACKS[knight_square as usize] & !friendly_pieces;
         let mut legal_captures_mask = legal_moves_mask & enemy_pieces;
         legal_moves_mask &= !enemy_pieces;
-        while legal_moves_mask != 0 {
-            // Without capture
-            let to_index = legal_moves_mask.trailing_zeros() as u8;
-            knight_moves.push(Move {
-                from: knight_square,
-                to: to_index,
-                flag: Flag::Normal,
-            });
-            legal_moves_mask &= legal_moves_mask - 1;
+
+        if mode == MoveGenMode::Normal {
+            while legal_moves_mask != 0 {
+                // Without capture
+                let to_index = legal_moves_mask.trailing_zeros() as u8;
+                knight_moves.push(Move {
+                    from: knight_square,
+                    to: to_index,
+                    flag: Flag::Normal,
+                });
+                legal_moves_mask &= legal_moves_mask - 1;
+            }
         }
+
         while legal_captures_mask != 0 {
             let to_index = legal_captures_mask.trailing_zeros() as u8;
             knight_moves.push(Move {
@@ -50,6 +55,7 @@ pub(super) fn generate_king_moves(
     black_pieces: u64,
     occupancy: u64,
     king_moves: &mut Vec<Move>,
+    mode: MoveGenMode,
 ) {
     let (mut kings, friendly_pieces, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[K], white_pieces, black_pieces)
@@ -62,15 +68,18 @@ pub(super) fn generate_king_moves(
         let mut legal_moves_mask = KING_ATTACKS[king_square as usize] & !friendly_pieces; // This ignores getting the king into a check
         let mut legal_captures_mask = legal_moves_mask & enemy_pieces;
         legal_moves_mask &= !enemy_pieces;
-        while legal_moves_mask != 0 {
-            let to_index = legal_moves_mask.trailing_zeros() as u8;
-            king_moves.push(Move {
-                // Normal king move
-                from: king_square,
-                to: to_index,
-                flag: Flag::Normal,
-            });
-            legal_moves_mask &= legal_moves_mask - 1;
+
+        if mode == MoveGenMode::Normal {
+            while legal_moves_mask != 0 {
+                let to_index = legal_moves_mask.trailing_zeros() as u8;
+                king_moves.push(Move {
+                    // Normal king move
+                    from: king_square,
+                    to: to_index,
+                    flag: Flag::Normal,
+                });
+                legal_moves_mask &= legal_moves_mask - 1;
+            }
         }
         while legal_captures_mask != 0 {
             let to_index = legal_captures_mask.trailing_zeros() as u8;
@@ -81,8 +90,9 @@ pub(super) fn generate_king_moves(
             });
             legal_captures_mask &= legal_captures_mask - 1;
         }
-
-        check_for_castle(board, king_square, occupancy, king_moves);
+        if mode == Normal {
+            check_for_castle(board, king_square, occupancy, king_moves);
+        }
 
         kings &= kings - 1;
     }

@@ -1,10 +1,10 @@
-use crate::board::{B, GameState, Q, R, SideToMove, b, q, r};
-
 use super::movespreloader::{
     EAST_ATTACKS, NORTH_ATTACKS, NORTH_EAST_ATTACKS, NORTH_WEST_ATTACKS, SOUTH_ATTACKS,
     SOUTH_EAST_ATTACKS, SOUTH_WEST_ATTACKS, WEST_ATTACKS,
 };
-use super::{Flag, Move};
+use super::{Flag, Move, MoveGenMode};
+use crate::board::{B, GameState, Q, R, SideToMove, b, q, r};
+use crate::movegen::MoveGenMode::Normal;
 
 pub(super) fn generate_rook_moves(
     board: &GameState,
@@ -12,6 +12,7 @@ pub(super) fn generate_rook_moves(
     black_pieces: u64,
     occupancy: u64,
     rook_moves: &mut Vec<Move>,
+    mode: MoveGenMode,
 ) {
     let (mut rooks, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[R] | board.bitboards[Q], black_pieces)
@@ -52,7 +53,14 @@ pub(super) fn generate_rook_moves(
         };
 
         let all_rays = north_ray | west_ray | south_ray | east_ray;
-        rays_to_moves(rook_index, all_rays, occupancy, enemy_pieces, rook_moves);
+        rays_to_moves(
+            rook_index,
+            all_rays,
+            occupancy,
+            enemy_pieces,
+            rook_moves,
+            mode,
+        );
 
         rooks &= rooks - 1;
     }
@@ -64,6 +72,7 @@ pub(super) fn generate_bishop_moves(
     black_pieces: u64,
     occupancy: u64,
     bishop_moves: &mut Vec<Move>,
+    mode: MoveGenMode,
 ) {
     let (mut bishops, enemy_pieces) = if board.side_to_move == SideToMove::White {
         (board.bitboards[B] | board.bitboards[Q], black_pieces)
@@ -113,6 +122,7 @@ pub(super) fn generate_bishop_moves(
             occupancy,
             enemy_pieces,
             bishop_moves,
+            mode,
         );
 
         bishops &= bishops - 1;
@@ -125,17 +135,21 @@ fn rays_to_moves(
     occupancy: u64,
     enemy_pieces: u64,
     moves: &mut Vec<Move>,
+    mode: MoveGenMode,
 ) {
     let mut normal_rays = all_rays & !occupancy;
     let mut captures = all_rays & enemy_pieces;
-    while normal_rays != 0 {
-        moves.push(Move {
-            from: my_index,
-            to: normal_rays.trailing_zeros() as u8,
-            flag: Flag::Normal,
-        });
-        normal_rays &= normal_rays - 1;
+    if mode == Normal {
+        while normal_rays != 0 {
+            moves.push(Move {
+                from: my_index,
+                to: normal_rays.trailing_zeros() as u8,
+                flag: Flag::Normal,
+            });
+            normal_rays &= normal_rays - 1;
+        }
     }
+
     while captures != 0 {
         moves.push(Move {
             from: my_index,

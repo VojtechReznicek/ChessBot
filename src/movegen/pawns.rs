@@ -1,6 +1,6 @@
+use super::{FILE_A, FILE_H, Flag, Move, MoveGenMode, RANK_2, RANK_7};
 use crate::board::{GameState, P, SideToMove, p};
-
-use super::{FILE_A, FILE_H, Flag, Move, RANK_2, RANK_7};
+use crate::movegen::MoveGenMode::Normal;
 
 pub(super) fn generate_pawn_moves(
     board: &GameState,
@@ -8,10 +8,14 @@ pub(super) fn generate_pawn_moves(
     black_pieces: u64,
     occupancy: u64,
     pawn_moves: &mut Vec<Move>,
+    mode: MoveGenMode,
 ) {
     if board.side_to_move == SideToMove::White {
         let white_pawns = board.bitboards[P];
-        let mut basic_moves_mask = white_pawns << 8 & !occupancy;
+        let mut basic_moves_mask = (white_pawns << 8) & !occupancy;
+        if mode == MoveGenMode::Tactical {
+            basic_moves_mask &= 0xFF00000000000000;
+        }
         let mut twostep_mask = (((white_pawns & RANK_2) << 8) & !occupancy) << 8 & !occupancy;
         while basic_moves_mask != 0 {
             let to_index = basic_moves_mask.trailing_zeros() as u8;
@@ -47,14 +51,16 @@ pub(super) fn generate_pawn_moves(
 
             basic_moves_mask &= basic_moves_mask - 1;
         }
-        while twostep_mask != 0 {
-            let to_index = twostep_mask.trailing_zeros() as u8;
-            pawn_moves.push(Move {
-                from: to_index - 16,
-                to: to_index,
-                flag: Flag::DoublePush,
-            });
-            twostep_mask &= twostep_mask - 1;
+        if mode == Normal {
+            while twostep_mask != 0 {
+                let to_index = twostep_mask.trailing_zeros() as u8;
+                pawn_moves.push(Move {
+                    from: to_index - 16,
+                    to: to_index,
+                    flag: Flag::DoublePush,
+                });
+                twostep_mask &= twostep_mask - 1;
+            }
         }
 
         let mut left_attacks_mask = ((white_pawns & !FILE_A) << 7) & black_pieces;
@@ -148,7 +154,12 @@ pub(super) fn generate_pawn_moves(
     } else {
         // Black
         let black_pawns = board.bitboards[p];
-        let mut basic_moves_mask = black_pawns >> 8 & !occupancy;
+        let mut basic_moves_mask = (black_pawns >> 8) & !occupancy;
+
+        if mode == MoveGenMode::Tactical {
+            basic_moves_mask &= 0x00000000000000FF;
+        }
+
         let mut twostep_mask = (((black_pawns & RANK_7) >> 8) & !occupancy) >> 8 & !occupancy;
 
         while basic_moves_mask != 0 {
@@ -185,14 +196,16 @@ pub(super) fn generate_pawn_moves(
             basic_moves_mask &= basic_moves_mask - 1;
         }
 
-        while twostep_mask != 0 {
-            let to_index = twostep_mask.trailing_zeros() as u8;
-            pawn_moves.push(Move {
-                from: to_index + 16,
-                to: to_index,
-                flag: Flag::DoublePush,
-            });
-            twostep_mask &= twostep_mask - 1;
+        if mode == Normal {
+            while twostep_mask != 0 {
+                let to_index = twostep_mask.trailing_zeros() as u8;
+                pawn_moves.push(Move {
+                    from: to_index + 16,
+                    to: to_index,
+                    flag: Flag::DoublePush,
+                });
+                twostep_mask &= twostep_mask - 1;
+            }
         }
 
         let mut left_attacks_mask = ((black_pawns & !FILE_H) >> 7) & white_pieces;

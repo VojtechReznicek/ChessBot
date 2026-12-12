@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 
 use crate::board::{GameState, SideToMove};
 use crate::eval::evaluate;
-use crate::movegen::{Flag, generate_moves};
+use crate::movegen::{generate_moves, generate_tactical_moves};
 
 use super::ordering::sort_moves;
 use super::time::TimeManagement;
@@ -29,14 +29,24 @@ pub(super) fn quiescence_search(
     let is_white = board.side_to_move == SideToMove::White;
     let mut king_in_check = king_is_in_check(board, is_white);
 
-    let mut moves = generate_moves(board);
+    let mut moves = if king_in_check {
+        generate_moves(board)
+    } else {
+        generate_tactical_moves(board)
+    };
 
     if !has_legal_move(board, &moves) {
-        return if king_in_check {
-            -100_000 // Checkmate
-        } else {
-            0 // Stalemate
-        };
+        if king_in_check {
+            return -100_000; // Checkmate
+        }
+
+        let all_moves = generate_moves(board);
+
+        if !has_legal_move(board, &all_moves) {
+            return 0; // Stalemate
+        }
+
+        moves.clear();
     }
 
     if is_draw(board, history) {
@@ -50,33 +60,17 @@ pub(super) fn quiescence_search(
     if !king_in_check {
         // Stand pat
         let value = evaluate(board);
+
         if value >= beta {
             return beta;
         }
+
         if value > alpha {
             alpha = value;
         }
     }
 
-    if !king_in_check {
-        moves.retain(|mov| {
-            matches!(
-                mov.flag,
-                Flag::Capture
-                    | Flag::PromoteBishopCapture
-                    | Flag::PromoteKnightCapture
-                    | Flag::PromoteRookCapture
-                    | Flag::PromoteQueenCapture
-                    | Flag::PromoteBishop
-                    | Flag::PromoteKnight
-                    | Flag::PromoteRook
-                    | Flag::PromoteQueen
-                    | Flag::EnPassant
-            )
-        });
-    }
-
-    sort_moves(&board, &mut moves, None);
+    sort_moves(board, &mut moves, None);
 
     for mov in moves {
         let undo = board.make_move(mov);

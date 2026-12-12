@@ -48,7 +48,13 @@ pub enum Flag {
     EnPassant,
 }
 
-pub fn generate_moves(board: &GameState) -> Vec<Move> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MoveGenMode {
+    Normal,
+    Tactical,
+}
+
+fn generate_moves_internal(board: &GameState, mode: MoveGenMode) -> Vec<Move> {
     let mut moves: Vec<Move> = Vec::with_capacity(64);
     let white_pieces = board.bitboards[P]
         | board.bitboards[N]
@@ -63,11 +69,47 @@ pub fn generate_moves(board: &GameState) -> Vec<Move> {
         | board.bitboards[q]
         | board.bitboards[k];
     let occupancy = white_pieces | black_pieces;
-    generate_knight_moves(board, white_pieces, black_pieces, &mut moves);
-    generate_king_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
-    generate_pawn_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
-    generate_rook_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
-    generate_bishop_moves(board, white_pieces, black_pieces, occupancy, &mut moves);
+    generate_knight_moves(board, white_pieces, black_pieces, &mut moves, mode);
+    generate_king_moves(
+        board,
+        white_pieces,
+        black_pieces,
+        occupancy,
+        &mut moves,
+        mode,
+    );
+    generate_pawn_moves(
+        board,
+        white_pieces,
+        black_pieces,
+        occupancy,
+        &mut moves,
+        mode,
+    );
+    generate_rook_moves(
+        board,
+        white_pieces,
+        black_pieces,
+        occupancy,
+        &mut moves,
+        mode,
+    );
+    generate_bishop_moves(
+        board,
+        white_pieces,
+        black_pieces,
+        occupancy,
+        &mut moves,
+        mode,
+    );
 
     moves
+}
+
+pub fn generate_moves(board: &GameState) -> Vec<Move> {
+    generate_moves_internal(board, MoveGenMode::Normal)
+}
+
+pub fn generate_tactical_moves(board: &GameState) -> Vec<Move> {
+    generate_moves_internal(board, MoveGenMode::Tactical)
 }
