@@ -1,19 +1,20 @@
+#!/usr/bin/env bash
+
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+NAME="${1:-post-refactor-fp}"
+OUTPUT="profiling/results/$NAME"
 
-NAME="${1:-baseline-pst}"
-OUTPUT="profiling/$NAME"
-
-mkdir -p profiling
+mkdir -p profiling/results
 
 echo "Generating flamegraph..."
 
-RUSTFLAGS="-Clink-arg=-Wl,--no-rosegment" \
+RUSTFLAGS="-Clink-arg=-Wl,--no-rosegment -Cforce-frame-pointers=yes" \
 cargo flamegraph --profile profiling \
     --output "$OUTPUT.svg" \
-    -c "record -e cpu-clock:u -F 997 --call-graph dwarf,16384 --all-user --user-callchains" \
+    -c "record -e cpu-clock:u -F 997 --call-graph fp --all-user --user-callchains" \
     --unit-test -- \
     search::tests::profile_search --exact --ignored --nocapture
 

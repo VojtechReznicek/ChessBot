@@ -1,0 +1,36 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 6K of event 'cpu-clock:u'
+# Event count (approx.): 6632898517
+#
+# Overhead  Command          Shared Object              Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                         
+# ........  ...............  .........................  ...............................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    22.21%  search::tests::  ChessBot-3592524308709d8d  [.] ChessBot::movegen::generate_moves
+    17.19%  search::tests::  ChessBot-3592524308709d8d  [.] ChessBot::search::quiescence::quiescence_search
+    13.59%  search::tests::  ChessBot-3592524308709d8d  [.] <ChessBot::board::GameState>::is_attacked
+    11.92%  search::tests::  ChessBot-3592524308709d8d  [.] <ChessBot::board::GameState>::make_move
+     8.62%  search::tests::  ChessBot-3592524308709d8d  [.] core::slice::sort::unstable::quicksort::quicksort::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     5.08%  search::tests::  ChessBot-3592524308709d8d  [.] ChessBot::search::ordering::priority_score
+     4.07%  search::tests::  ChessBot-3592524308709d8d  [.] <ChessBot::board::GameState>::unmake_move
+     3.96%  search::tests::  ChessBot-3592524308709d8d  [.] ChessBot::search::ordering::sort_moves
+     3.16%  search::tests::  ChessBot-3592524308709d8d  [.] ChessBot::search::tests::bench_move_ordering
+     2.16%  search::tests::  ChessBot-3592524308709d8d  [.] <ChessBot::board::GameState>::index_pos_to_piece_type
+     1.72%  search::tests::  ChessBot-3592524308709d8d  [.] <alloc::vec::Vec<(i32, u32)> as alloc::vec::spec_from_iter::SpecFromIter<(i32, u32), core::iter::adapters::map::Map<core::iter::adapters::enumerate::Enumerate<core::iter::adapters::map::Map<core::slice::iter::Iter<ChessBot::movegen::Move>, ChessBot::search::ordering::sort_moves::{closure#0}>>, <[ChessBot::movegen::Move]>::sort_by_cached_key<i32, ChessBot::search::ordering::sort_moves::{closure#0}>::{closure#0}>>>::from_iter
+     1.59%  search::tests::  ChessBot-3592524308709d8d  [.] core::slice::sort::shared::smallsort::insertion_sort_shift_left::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     1.06%  search::tests::  ChessBot-3592524308709d8d  [.] ChessBot::search::negamax::inner_negamax
+     1.01%  search::tests::  libc.so.6                  [.] malloc
+     0.86%  search::tests::  libc.so.6                  [.] cfree@GLIBC_2.2.5
+     0.79%  search::tests::  ChessBot-3592524308709d8d  [.] core::slice::sort::unstable::ipnsort::<(i32, u32), <(i32, u32) as core::cmp::PartialOrd>::lt>
+     0.30%  search::tests::  ChessBot-3592524308709d8d  [.] __rustc::__rust_dealloc
+     0.21%  search::tests::  ChessBot-3592524308709d8d  [.] __rustc::__rust_no_alloc_shim_is_unstable_v2
+     0.20%  search::tests::  ChessBot-3592524308709d8d  [.] __rustc::__rust_alloc
+     0.14%  search::tests::  libc.so.6                  [.] __memmove_avx_unaligned_erms
+
+
+#
+# (Tip: To filter subset of samples with report or script add --time X-Y or --cpu A,B,C or --socket-filter ...)
+#
