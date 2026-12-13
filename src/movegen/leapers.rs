@@ -1,3 +1,9 @@
+//! Move generation for knights and kings.
+//!
+//! Uses precomputed attack masks to determine possible
+//! destination squares and separates quiet moves from captures.
+//! Also handles castling generation in normal mode.
+
 use super::movespreloader::{KING_ATTACKS, KNIGHT_ATTACKS};
 use super::{Flag, Move, MoveGenMode};
 use crate::board::{GameState, K, N, SideToMove, k, n};

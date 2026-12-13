@@ -1,3 +1,15 @@
+//! Move execution and reversal.
+//!
+//! Updates piece bitboards and handles captures, promotions,
+//! castling and en passant.
+//!
+//! Zobrist hashes and game phase are maintained incrementally.
+//! Undo stores the information required to restore the previous
+//! position without copying the entire game state.
+//!
+//! # References
+//! - <https://chessprogramming.org/Zobrist_Hashing>
+
 use crate::movegen::{Flag, Move};
 use crate::zobrist::{KEYS, castling_key, en_passant_key};
 

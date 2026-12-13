@@ -1,3 +1,8 @@
+//! Utility functions for board representation.
+//!
+//! Provides conversions between algebraic coordinates, square
+//! indices and bitboards, as well as piece lookup by square.
+
 use super::GameState;
 
 /// Makes a bitboard with a single bit from given coordinates

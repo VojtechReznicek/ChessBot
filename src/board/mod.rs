@@ -1,8 +1,15 @@
-//! This module manages all the information about the current game state (chess board and some data for specific chess rules like castling, en passant etc.)
-//! and also the functions for making changes on this structure.
-//! The chess board is represented as 12 bitboards each for one of the 6 types of pieces for both black and white.
-//! Bitboard is an u64 number where each bit is one square on the board and 1 means the square is occupied by the specific piece, otherwise it's empty.
-//! This lets me use masks and superfast bitwise operations for moving the pieces (deleting and/or appending them on the board)
+//! Board representation and game state management.
+//!
+//! The board is represented using twelve 64-bit bitboards,
+//! one for each piece type and color.
+//! Square indices range from a1 (0) to h8 (63).
+//!
+//! GameState also stores castling rights, en passant information,
+//! the halfmove clock, side to move, Zobrist hash and game phase.
+//!
+//! # References
+//! - <https://chessprogramming.org/Board_Representation>
+//! - <https://chessprogramming.org/Bitboards>
 
 #![allow(non_upper_case_globals)]
 

@@ -1,4 +1,7 @@
-//! This is the main file with the main loop
+//! Entry point of the chess engine.
+//!
+//! Initializes the game state, transposition table and UCI
+//! command loop. Manages the lifetime of the search worker thread.
 
 mod board;
 mod eval;

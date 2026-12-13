@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-NAME="${1:-post-refactor-fp}"
+NAME="${1:-$(date +%Y%m%d-%H%M%S)}"
 OUTPUT="profiling/results/$NAME"
 
 mkdir -p profiling/results

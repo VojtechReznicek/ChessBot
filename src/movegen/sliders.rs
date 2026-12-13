@@ -1,3 +1,13 @@
+//! Move generation for sliding pieces: bishops, rooks and queens.
+//!
+//! Uses precomputed directional attack rays and board occupancy
+//! to determine reachable squares.
+//! Rays are truncated at the first occupied square.
+//!
+//! # References
+//! - <https://chessprogramming.org/Sliding_Pieces>
+//! - <https://chessprogramming.org/Bitboards>
+
 use super::movespreloader::{
     EAST_ATTACKS, NORTH_ATTACKS, NORTH_EAST_ATTACKS, NORTH_WEST_ATTACKS, SOUTH_ATTACKS,
     SOUTH_EAST_ATTACKS, SOUTH_WEST_ATTACKS, WEST_ATTACKS,

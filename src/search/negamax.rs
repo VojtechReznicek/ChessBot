@@ -1,3 +1,16 @@
+//! Negamax search with alpha-beta pruning and iterative deepening.
+//!
+//! Uses the transposition table to reuse previous search results
+//! and improve move ordering.
+//!
+//! Pseudo-legal moves are validated before recursive search.
+//! At depth zero, the search continues with quiescence search.
+//!
+//! # References
+//! - <https://chessprogramming.org/Negamax>
+//! - <https://chessprogramming.org/Alpha-Beta>
+//! - <https://chessprogramming.org/Iterative_Deepening>
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};

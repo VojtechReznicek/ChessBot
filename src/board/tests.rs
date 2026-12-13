@@ -1,3 +1,8 @@
+//! Tests for board representation and state restoration.
+//!
+//! Verifies coordinate conversions, move execution, castling
+//! rights and incremental Zobrist hash consistency.
+
 use crate::movegen::{Flag, Move};
 use crate::zobrist::hash_position;
 

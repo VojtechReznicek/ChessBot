@@ -1,5 +1,14 @@
-//! This module handles all the UCI (universal chess interface) communications.
-//! There are also debug functions like printing the board to the console. They launch only when --ascii argument is given
+//! Universal Chess Interface (UCI) communication.
+//!
+//! Handles position setup, search commands and search cancellation.
+//! Search runs on a separate worker thread so the engine can
+//! continue receiving commands while searching.
+//!
+//! The optional --ascii mode provides console debugging output.
+//!
+//! # References
+//! - <https://chessprogramming.org/UCI>
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};

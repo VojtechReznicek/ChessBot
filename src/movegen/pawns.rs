@@ -1,3 +1,14 @@
+//! Pawn move generation using bitboard operations.
+//!
+//! Generates single pushes, double pushes, captures, promotions
+//! and en passant.
+//!
+//! Tactical mode masks quiet pawn pushes to retain only moves
+//! resulting in immediate promotion.
+//!
+//! # References
+//! - <https://chessprogramming.org/Bitboards>
+
 use super::{FILE_A, FILE_H, Flag, Move, MoveGenMode, RANK_2, RANK_7};
 use crate::board::{GameState, P, SideToMove, p};
 use crate::movegen::MoveGenMode::Normal;

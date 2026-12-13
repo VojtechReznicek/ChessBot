@@ -1,3 +1,11 @@
+//! Search correctness tests and performance benchmarks.
+//!
+//! Tests quiescence search, stand pat, tactical captures,
+//! check evasions, checkmate and stalemate.
+//!
+//! Also provides fixed-depth benchmarks and a repeated
+//! workload for CPU profiling.
+
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};

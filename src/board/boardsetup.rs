@@ -1,3 +1,11 @@
+//! Board initialization and position setup.
+//!
+//! Creates the starting position, parses FEN strings and applies
+//! UCI move sequences. Initializes position hashes and game phase.
+//!
+//! # References
+//! - <https://chessprogramming.org/Forsyth-Edwards_Notation>
+
 use crate::zobrist::hash_position;
 
 use super::SideToMove::{Black, White};

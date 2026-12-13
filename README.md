@@ -13,15 +13,16 @@ This engine is built around bitboard representation, compile-time precomputed at
 - **Bitboards:** 12 `u64` bitboards and lightweight `Undo` structures for make/unmake operations.
 - **Compile-time attack tables:** Knight, king, and sliding ray tables generated using `const fn`.
 - **Move generation:** Pseudo-legal moves with king safety validation, including castling, en passant, double pawn pushes, and all four promotion types.
+- **Move generation modes:** Normal and tactical move generation, with a shared move vector to reduce allocations.
 - **FEN support:** Load custom positions and apply UCI move sequences.
 - **Draw detection:** Stalemate, threefold repetition tracking, and the fifty-move rule.
 
 ### Search & Evaluation
 
 - **Negamax with alpha-beta pruning** and iterative deepening.
-- **Quiescence search:** Searches captures, promotions, and legal check evasions beyond the nominal search depth to reduce the horizon effect. Includes stand pat and a safety depth limit.
+- **Quiescence search:** Searches captures, promotions, and legal check evasions beyond the nominal search depth to reduce the horizon effect. Uses specialized tactical move generation, stand pat, and a safety depth limit.
 - **Move ordering:** MVV-LVA captures, promotion priorities, transposition table moves, and previous root iteration scores.
-- **Static evaluation:** Material balance, defended pawns, and territorial aggression.
+- **Static evaluation:** Material balance and middlegame/endgame piece-square tables (PST) blended using tapered evaluation with an incrementally maintained game phase.
 
 ### Position Hashing & Transposition Table
 
@@ -38,18 +39,20 @@ This engine is built around bitboard representation, compile-time precomputed at
 
 ## Playing Strength
 
-Estimated strength: **around 1600 Elo** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
+Estimated strength: **around 2040 Elo (v1.4.0)** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
 
 | Opponent (configured UCI Elo) | Games | Wins | Draws | Losses | ChessBot score |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Stockfish 1500 | 40 | 24 | 2 | 14 | 62.5% |
-| Stockfish 1700 | 40 | 15 | 3 | 22 | 41.25% |
-| Stockfish 2000 | 40 | 4 | 0 | 36 | 10.0% |
-| **Total** | **120** | **43** | **5** | **72** | **37.9%** |
+| Stockfish 1700 | 40 | 30 | 2 | 8 | 77.5% |
+| Stockfish 2000 | 40 | 22 | 3 | 15 | 58.75% |
+| Stockfish 2200 | 40 | 11 | 7 | 22 | 36.25% |
+| **Total** | **120** | **63** | **12** | **45** | **57.5%** |
+
+*Tested on December 13, 2026.*
 
 ### Quiescence Search Improvement
 
-A separate 50-game time-controlled match against the previous version produced:
+A separate 50-game time-controlled match conducted on December 5, 2026, when quiescence search was introduced, produced:
 
 | Metric | Result |
 | :--- | ---: |
@@ -58,8 +61,7 @@ A separate 50-game time-controlled match against the previous version produced:
 | Estimated Elo difference | +115.2 ± 80.4 |
 | Likelihood of superiority | 99.8% |
 
-These are benchmark-specific estimates, not official ratings. Stockfish's configured UCI Elo is not necessarily its actual strength at the tested time control.\
-*Also, This test was done 12/05/2026, it can be outdated*
+These are benchmark-specific estimates, not official ratings. Stockfish's configured UCI Elo is not necessarily its actual strength at the tested time control.
 
 ---
 
@@ -69,11 +71,10 @@ These are benchmark-specific estimates, not official ratings. Stockfish's config
 src/
 ├── main.rs            # Entry point, CLI flags, UCI loop, and worker state
 ├── uci.rs             # UCI commands, search worker lifecycle, and ASCII debug mode
-├── board.rs           # GameState bitboards, FEN parser, make/unmake, attack detection
-├── movespreloader.rs  # Compile-time (const fn) attack and sliding ray lookup tables
-├── movegen.rs         # Pseudo-legal move generator and Perft test suite
-├── search.rs          # Negamax, quiescence search, move ordering, time management
-├── eval.rs            # Static position evaluation
+├── board/             # GameState bitboards, FEN parser, make/unmake, attack detection
+├── movegen/           # Normal and tactical move generation, attack tables, Perft tests
+├── search/            # Negamax, quiescence search, move ordering, time management
+├── eval/              # Static evaluation, piece-square tables, tapered evaluation
 ├── tt.rs              # Zobrist-hash transposition table for caching search results
 └── zobrist.rs         # Zobrist hashing and compile-time key generation
 ```
@@ -149,16 +150,17 @@ for identifying performance bottlenecks and measuring
 the impact of engine optimizations.
 
 See [Profiling documentation](profiling/README.md)
-for methodology, results and usage instructions.
+for methodology and usage instructions. Historical measurements are stored in [profiling/results](profiling/results/).
 
 ---
 
 ## Roadmap
 
-- [ ] Piece-square tables (PST)
+- [x] Piece-square tables (PST)
+- [x] Tapered evaluation
 - [ ] Overall better evaluation
 - [ ] UCI search statistics (`info depth`, `score`, `nodes`, `nps`, `pv`)
-- [ ] Separate move generator for quiescence search
+- [x] Separate move generator for quiescence search
 - [ ] Magic bitboards
 - [ ] Further move ordering and search optimizations
 

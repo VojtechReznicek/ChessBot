@@ -1,3 +1,14 @@
+//! Move ordering heuristics for improving alpha-beta pruning.
+//!
+//! Prioritizes the transposition table move, followed by moves
+//! scored using MVV-LVA, promotion bonuses and castling bonuses.
+//!
+//! Moves are currently sorted using cached priority scores.
+//!
+//! # References
+//! - <https://chessprogramming.org/Move_Ordering>
+//! - <https://chessprogramming.org/MVV-LVA>
+
 use crate::board::{B, GameState, N, P, Q, R};
 use crate::eval::PIECE_VALUES;
 use crate::movegen::{Flag, Move};

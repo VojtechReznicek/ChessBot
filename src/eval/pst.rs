@@ -1,3 +1,15 @@
+//! Middlegame and endgame piece-square tables.
+//!
+//! Contains manually designed positional bonuses and penalties
+//! for every piece type and square.
+//!
+//! Tables use signed 8-bit values and are indexed from a1 to h8.
+//! Black pieces reuse the same tables with vertically mirrored
+//! square indices.
+//!
+//! # References
+//! - <https://chessprogramming.org/Piece-Square_Tables>
+
 pub(super) const MG_PST: [[i8; 64]; 6] =
     [MG_PAWN, MG_KNIGHT, MG_BISHOP, MG_ROOK, MG_QUEEN, MG_KING];
 pub(super) const EG_PST: [[i8; 64]; 6] =

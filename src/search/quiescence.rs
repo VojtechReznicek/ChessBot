@@ -1,3 +1,18 @@
+//! Quiescence search for reducing the horizon effect.
+//!
+//! Extends the main search with captures and promotions to
+//! avoid evaluating tactically unstable positions too early.
+//!
+//! When in check, all pseudo-legal moves are generated and
+//! legal evasions are searched instead of using stand pat.
+//!
+//! Full move generation is used as a fallback for stalemate
+//! detection. Search depth is limited to prevent excessive
+//! recursion.
+//!
+//! # References
+//! - <https://chessprogramming.org/Quiescence_Search>
+
 use std::sync::atomic::Ordering;
 
 use crate::board::{GameState, SideToMove};

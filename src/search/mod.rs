@@ -1,4 +1,12 @@
-//! Implements chess position search.
+//! Game tree search and best move selection.
+//!
+//! Combines negamax, alpha-beta pruning, iterative deepening,
+//! quiescence search, move ordering and a transposition table.
+//!
+//! Also provides search cancellation, time management and
+//! terminal position detection.
+//!
+//! The root search is exposed through root_negamax.
 
 mod negamax;
 mod ordering;

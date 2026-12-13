@@ -1,6 +1,16 @@
-use crate::board::{GameState, K, SideToMove, k};
+//! Move generation correctness tests.
+//!
+//! Uses perft to count legal move sequences at fixed depths
+//! and compare them against known reference values.
+//!
+//! Includes positions covering castling, promotions,
+//! en passant and pinned pieces.
+//!
+//! # References
+//! - <https://chessprogramming.org/Perft>
 
 use super::generate_moves;
+use crate::board::{GameState, K, SideToMove, k};
 
 #[test]
 fn test_startpos_move_count() {

@@ -1,3 +1,12 @@
+//! Attack detection using bitboards and precomputed attack masks.
+//!
+//! Determines whether a square is attacked by the specified side.
+//! Used for move legality, check detection and castling validation.
+//!
+//! # References
+//! - <https://chessprogramming.org/Bitboards>
+//! - <https://chessprogramming.org/Sliding_Pieces>
+
 use crate::movegen::movespreloader::{
     EAST_ATTACKS, KING_ATTACKS, KNIGHT_ATTACKS, NORTH_ATTACKS, NORTH_EAST_ATTACKS,
     NORTH_WEST_ATTACKS, SOUTH_ATTACKS, SOUTH_EAST_ATTACKS, SOUTH_WEST_ATTACKS, WEST_ATTACKS,

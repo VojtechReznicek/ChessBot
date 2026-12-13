@@ -1,7 +1,16 @@
-//! This module generates all the possible pseudo-legal moves from a given position for the player who moves at the moment.
-//! It uses preloaded tables from movespreloader.rs to run faster.
-//! Valid pseudo-legal moves are saved as a Vec<Move>
-//! Move is a simplified structure for saving moves as indexes (not bitboards) and a flag (that contains data about moves that require any special handling)
+//! Pseudo-legal move generation using bitboards.
+//!
+//! Supports two generation modes:
+//! - Normal: generates all pseudo-legal moves.
+//! - Tactical: generates captures, en passant and all promotions.
+//!
+//! Piece-specific generators append moves to a shared vector,
+//! avoiding unnecessary temporary allocations.
+//! Generated moves are checked for legality during search.
+//!
+//! # References
+//! - <https://chessprogramming.org/Move_Generation>
+//! - <https://chessprogramming.org/Bitboards>
 
 mod leapers;
 pub(crate) mod movespreloader;

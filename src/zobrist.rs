@@ -1,5 +1,14 @@
-//! This module handles Zobrist hashing features. The keys are pre-generated in the compile time as const numbers.
-//! Zobrist hashing is good for identifying positions that were evaluated before to avoid losing time on them.
+//! Zobrist hashing for identifying chess positions.
+//!
+//! Pseudorandom 64-bit keys are generated at compile time.
+//! The position hash includes piece placement, side to move,
+//! castling rights and the en passant file.
+//!
+//! Hashes are used by the transposition table and repetition
+//! detection, and are updated incrementally during move execution.
+//!
+//! # References
+//! - <https://chessprogramming.org/Zobrist_Hashing>
 
 use crate::board::SideToMove::White;
 use crate::board::{CastlingRights, GameState};

@@ -1,3 +1,14 @@
+//! Search utilities for move legality and draw detection.
+//!
+//! Provides king-in-check detection and tests whether at
+//! least one legal move exists in a generated move list.
+//!
+//! Detects threefold repetition using position hash history
+//! and draws based on the fifty-move rule.
+//!
+//! # References
+//! - <https://chessprogramming.org/Repetitions>
+
 use crate::board::{GameState, K, SideToMove, k};
 use crate::movegen::Move;
 

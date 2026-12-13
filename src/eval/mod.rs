@@ -1,6 +1,18 @@
-//! This module contains the logic for evaluating chess positions.
-//! It always returns a value from the perspective of the player whose turn it is.
-//! If the position is good, the value is positive, otherwise the value is negative
+//! Static position evaluation.
+//!
+//! Combines material values with middlegame and endgame
+//! piece-square tables using tapered evaluation.
+//!
+//! The game phase determines the interpolation between
+//! middlegame and endgame positional scores.
+//!
+//! Evaluation is expressed in centipawns from the perspective
+//! of the side to move.
+//!
+//! # References
+//! - <https://chessprogramming.org/Piece-Square_Tables>
+//! - <https://chessprogramming.org/Tapered_Eval>
+//!
 
 mod pst;
 
