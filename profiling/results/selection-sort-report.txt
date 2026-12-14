@@ -1,0 +1,35 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 4K of event 'cpu-clock:u'
+# Event count (approx.): 4911735073
+#
+# Overhead  Command          Shared Object              Symbol                                                   
+# ........  ...............  .........................  .........................................................
+#
+    17.81%  search::tests::  ChessBot-3097ec386a6858da  [.] <ChessBot::board::GameState>::make_move
+    17.48%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::search::quiescence::quiescence_search
+    14.17%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::movegen::generate_moves_internal
+    13.99%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::search::ordering::sort_moves
+    13.93%  search::tests::  ChessBot-3097ec386a6858da  [.] <ChessBot::board::GameState>::is_attacked
+     5.94%  search::tests::  ChessBot-3097ec386a6858da  [.] <ChessBot::board::GameState>::unmake_move
+     3.88%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::search::tests::bench_move_ordering
+     2.65%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::movegen::pawns::generate_pawn_moves
+     2.59%  search::tests::  ChessBot-3097ec386a6858da  [.] <ChessBot::board::GameState>::index_pos_to_piece_type
+     1.96%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::movegen::leapers::generate_king_moves
+     1.96%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::movegen::leapers::generate_knight_moves
+     1.16%  search::tests::  ChessBot-3097ec386a6858da  [.] ChessBot::search::negamax::inner_negamax
+     0.88%  search::tests::  libc.so.6                  [.] cfree@GLIBC_2.2.5
+     0.63%  search::tests::  libc.so.6                  [.] malloc
+     0.29%  search::tests::  ChessBot-3097ec386a6858da  [.] __rustc::__rust_alloc
+     0.20%  search::tests::  libc.so.6                  [.] __memset_avx2_unaligned_erms
+     0.14%  search::tests::  ChessBot-3097ec386a6858da  [.] __rustc::__rust_dealloc
+     0.12%  search::tests::  ChessBot-3097ec386a6858da  [.] __rustc::__rdl_alloc
+     0.12%  search::tests::  ChessBot-3097ec386a6858da  [.] __rustc::__rust_no_alloc_shim_is_unstable_v2
+
+
+#
+# (Tip: Customize output of perf script with: perf script -F event,ip,sym)
+#
