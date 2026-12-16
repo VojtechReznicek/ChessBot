@@ -3,7 +3,7 @@
 //! Prioritizes the transposition table move, followed by moves
 //! scored using MVV-LVA, promotion bonuses and castling bonuses.
 //!
-//! Moves are currently sorted using selection sort to avoid redundant heap allocations.
+//! Moves are currently sorted using insertion sort to avoid redundant heap allocations.
 //!
 //! # References
 //! - <https://chessprogramming.org/Move_Ordering>
