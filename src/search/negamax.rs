@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 
 use crate::board::{GameState, K, SideToMove, k};
 use crate::movegen::{Move, generate_moves};
+use crate::search::killers::{KillerMoves, MAX_PLY, store_killer};
 use crate::tt::{NodeType, TranspositionTable};
 
 use super::ordering::sort_moves;
@@ -32,6 +33,8 @@ pub(super) fn inner_negamax(
     time: &mut TimeManagement,
     transposition_table: &mut TranspositionTable,
     history: &mut Vec<u64>,
+    ply: usize,
+    killers: &mut KillerMoves,
 ) -> i32 {
     if is_draw(board, history) {
         return 0;
@@ -61,7 +64,12 @@ pub(super) fn inner_negamax(
     }
 
     let mut moves = generate_moves(board);
-    sort_moves(&board, &mut moves, hash_move);
+    sort_moves(
+        &board,
+        &mut moves,
+        hash_move,
+        killers.get(ply).copied().unwrap_or([None; 2]),
+    );
     let mut legal_moves = 0;
     let mut best: i32 = -10_000_000;
     let orig_alpha = alpha;
@@ -100,6 +108,8 @@ pub(super) fn inner_negamax(
             time,
             transposition_table,
             history,
+            ply + 1,
+            killers,
         ));
         board.unmake_move(mov, undo);
         history.pop();
@@ -116,6 +126,7 @@ pub(super) fn inner_negamax(
         }
 
         if alpha >= beta {
+            store_killer(killers, ply, mov);
             break;
         }
     }
@@ -192,13 +203,15 @@ pub fn root_negamax(
     if moves.is_empty() {
         return None;
     }
-    sort_moves(&board, &mut moves, hash_move);
+    sort_moves(&board, &mut moves, hash_move, [None; 2]);
 
     let mut best: i32;
     let mut alpha: i32;
     let mut best_mov: Option<Move> = None;
 
     let mut best_depth_move: Option<Move>;
+    let ply: usize = 0;
+    let mut killers: KillerMoves = [[None; 2]; MAX_PLY];
 
     for i in 1..=depth {
         best = -10_000_000;
@@ -231,7 +244,7 @@ pub fn root_negamax(
 
             history.push(undo.hash);
 
-            let candidate = -(inner_negamax(
+            let candidate = -inner_negamax(
                 board,
                 i - 1,
                 -10_000_000,
@@ -239,7 +252,9 @@ pub fn root_negamax(
                 &mut time,
                 transposition_table,
                 history,
-            ));
+                ply + 1,
+                &mut killers,
+            );
             board.unmake_move(*mov, undo);
             history.pop();
             if time.stopped {

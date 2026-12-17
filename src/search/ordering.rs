@@ -15,9 +15,30 @@ use crate::movegen::{Flag, Move};
 
 const BASIC_CAPTURE_BONUS: i16 = 1000;
 
-fn priority_score(board: &GameState, mov: &Move, hash_move: Option<Move>) -> i16 {
+fn priority_score(
+    board: &GameState,
+    mov: &Move,
+    hash_move: Option<Move>,
+    killer_moves: [Option<Move>; 2],
+) -> i16 {
     if hash_move == Some(*mov) {
         return i16::MAX;
+    }
+
+    if killer_moves[0] == Some(*mov) {
+        return if matches!(mov.flag, Flag::CastleKingside | Flag::CastleQueenside) {
+            950
+        } else {
+            900
+        };
+    }
+
+    if killer_moves[1] == Some(*mov) {
+        return if matches!(mov.flag, Flag::CastleKingside | Flag::CastleQueenside) {
+            850
+        } else {
+            800
+        };
     }
 
     let score = match mov.flag {
@@ -56,20 +77,30 @@ fn priority_score(board: &GameState, mov: &Move, hash_move: Option<Move>) -> i16
     score
 }
 
-fn score_moves(board: &GameState, moves: &[Move], scores: &mut [i16], hash_move: Option<Move>) {
+fn score_moves(
+    board: &GameState,
+    moves: &[Move],
+    scores: &mut [i16],
+    hash_move: Option<Move>,
+    killer_moves: [Option<Move>; 2],
+) {
     for (i, mov) in moves.iter().enumerate() {
-        scores[i] = priority_score(board, mov, hash_move);
+        scores[i] = priority_score(board, mov, hash_move, killer_moves);
     }
 }
-pub(super) fn sort_moves(board: &GameState, moves: &mut [Move], hash_move: Option<Move>) {
+pub(super) fn sort_moves(
+    board: &GameState,
+    moves: &mut [Move],
+    hash_move: Option<Move>,
+    killer_moves: [Option<Move>; 2],
+) {
     let mut scores = [0i16; 256];
-    score_moves(board, moves, &mut scores, hash_move);
+    score_moves(board, moves, &mut scores, hash_move, killer_moves);
     insertion_sort(moves, &mut scores);
-    moves.sort_by_cached_key(|mov| -priority_score(board, mov, hash_move))
 }
 
 fn insertion_sort(moves: &mut [Move], scores: &mut [i16]) {
-    for i in 1..moves.len(){
+    for i in 1..moves.len() {
         let current_move = moves[i];
         let current_score = scores[i];
 

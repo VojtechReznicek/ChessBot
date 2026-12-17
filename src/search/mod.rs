@@ -14,6 +14,7 @@ mod quiescence;
 mod time;
 mod utils;
 
+mod killers;
 #[cfg(test)]
 mod tests;
 

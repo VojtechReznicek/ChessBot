@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 
 use crate::board::GameState;
 use crate::eval::evaluate;
+use crate::movegen::{Flag, Move};
+use crate::search::killers::{store_killer, KillerMoves, MAX_PLY};
 use crate::tt::TranspositionTable;
 
 use super::negamax::inner_negamax;
@@ -52,6 +54,7 @@ fn bench_move_ordering() {
 
         let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);
         let mut history: Vec<u64> = Vec::new();
+        let mut killers: KillerMoves = [[None; 2]; MAX_PLY];
 
         let score = inner_negamax(
             &mut board,
@@ -61,6 +64,8 @@ fn bench_move_ordering() {
             &mut time,
             &mut transposition_table,
             &mut history,
+            0,
+            &mut killers,
         );
         let ms = time.start.elapsed().as_millis();
         total_nodes += time.nodes_passed;
@@ -163,4 +168,57 @@ fn profile_search() {
     for _ in 0..25 {
         bench_move_ordering();
     }
+}
+
+fn create_move(from: u8, to: u8, flag: Flag) -> Move {
+    Move { from, to, flag }
+}
+
+#[test]
+fn test_store_killer() {
+    let mut killers = [[None; 2]; MAX_PLY];
+    let mov = create_move(6, 21, Flag::Normal);
+
+    store_killer(&mut killers, 4, mov);
+
+    assert!(killers[4][0] == Some(mov));
+    assert!(killers[4][1].is_none());
+    assert!(killers[3][0].is_none());
+    assert!(killers[5][0].is_none());
+}
+
+#[test]
+fn test_killer_replacement() {
+    let mut killers = [[None; 2]; MAX_PLY];
+
+    let first = create_move(6, 21, Flag::Normal);
+    let second = create_move(1, 18, Flag::Normal);
+    let third = create_move(12, 28, Flag::DoublePush);
+
+    store_killer(&mut killers, 4, first);
+    store_killer(&mut killers, 4, second);
+    store_killer(&mut killers, 4, third);
+
+    assert!(killers[4][0] == Some(third));
+    assert!(killers[4][1] == Some(second));
+}
+
+#[test]
+fn test_duplicate_killer() {
+    let mut killers = [[None; 2]; MAX_PLY];
+
+    let first = create_move(6, 21, Flag::Normal);
+    let second = create_move(1, 18, Flag::Normal);
+
+    store_killer(&mut killers, 4, first);
+    store_killer(&mut killers, 4, second);
+    store_killer(&mut killers, 4, second);
+
+    assert!(killers[4][0] == Some(second));
+    assert!(killers[4][1] == Some(first));
+
+    store_killer(&mut killers, 4, first);
+
+    assert!(killers[4][0] == Some(first));
+    assert!(killers[4][1] == Some(second));
 }
