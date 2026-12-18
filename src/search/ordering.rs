@@ -12,6 +12,7 @@
 use crate::board::{B, GameState, N, P, Q, R};
 use crate::eval::PIECE_VALUES;
 use crate::movegen::{Flag, Move};
+use crate::search::history::{get_history_score, HistoryTable};
 
 const BASIC_CAPTURE_BONUS: i16 = 1000;
 
@@ -20,6 +21,7 @@ fn priority_score(
     mov: &Move,
     hash_move: Option<Move>,
     killer_moves: [Option<Move>; 2],
+    history_table: Option<&HistoryTable>,
 ) -> i16 {
     if hash_move == Some(*mov) {
         return i16::MAX;
@@ -42,7 +44,16 @@ fn priority_score(
     }
 
     let score = match mov.flag {
-        Flag::Normal | Flag::DoublePush => 0,
+        Flag::Normal | Flag::DoublePush => {
+            match history_table {
+                Some(table) => get_history_score(
+                    table,
+                    board.side_to_move,
+                    *mov,
+                ),
+                None => 0,
+            }
+        }
         Flag::Capture => {
             let attacker_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.from)].strict_abs();
             let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
@@ -83,9 +94,10 @@ fn score_moves(
     scores: &mut [i16],
     hash_move: Option<Move>,
     killer_moves: [Option<Move>; 2],
+    history_table: Option<&HistoryTable>,
 ) {
     for (i, mov) in moves.iter().enumerate() {
-        scores[i] = priority_score(board, mov, hash_move, killer_moves);
+        scores[i] = priority_score(board, mov, hash_move, killer_moves, history_table);
     }
 }
 pub(super) fn sort_moves(
@@ -93,9 +105,10 @@ pub(super) fn sort_moves(
     moves: &mut [Move],
     hash_move: Option<Move>,
     killer_moves: [Option<Move>; 2],
+    history_table: Option<&HistoryTable>,
 ) {
     let mut scores = [0i16; 256];
-    score_moves(board, moves, &mut scores, hash_move, killer_moves);
+    score_moves(board, moves, &mut scores, hash_move, killer_moves, history_table);
     insertion_sort(moves, &mut scores);
 }
 

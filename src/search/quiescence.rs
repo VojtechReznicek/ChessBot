@@ -85,7 +85,7 @@ pub(super) fn quiescence_search(
         }
     }
 
-    sort_moves(board, &mut moves, None, [None; 2]);
+    sort_moves(board, &mut moves, None, [None; 2], None);
 
     for mov in moves {
         let undo = board.make_move(mov);

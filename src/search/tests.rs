@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use crate::board::GameState;
 use crate::eval::evaluate;
 use crate::movegen::{Flag, Move};
+use crate::search::history::HistoryTable;
 use crate::search::killers::{store_killer, KillerMoves, MAX_PLY};
 use crate::tt::TranspositionTable;
 
@@ -55,6 +56,7 @@ fn bench_move_ordering() {
         let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);
         let mut history: Vec<u64> = Vec::new();
         let mut killers: KillerMoves = [[None; 2]; MAX_PLY];
+        let mut histpry_table: HistoryTable = [[[0; 64]; 64]; 2];
 
         let score = inner_negamax(
             &mut board,
@@ -66,6 +68,7 @@ fn bench_move_ordering() {
             &mut history,
             0,
             &mut killers,
+            &mut histpry_table,
         );
         let ms = time.start.elapsed().as_millis();
         total_nodes += time.nodes_passed;
