@@ -14,9 +14,9 @@ mod quiescence;
 mod time;
 mod utils;
 
+mod history;
 mod killers;
 #[cfg(test)]
 mod tests;
-mod history;
 
 pub(crate) use self::negamax::root_negamax;

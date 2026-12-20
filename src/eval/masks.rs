@@ -1,19 +1,23 @@
 //! Precomputed bitboard masks for static evaluation.
 //!
-//! Provides compile-time generated file and adjacent-file
-//! masks used by pawn structure evaluation.
+//! Provides compile-time generated file, rank, adjacent-file
+//! and passed-pawn masks used by pawn structure evaluation.
+//!
+//! Passed-pawn masks are indexed by color (0 = Black, 1 = White)
+//! and square (a1 = 0). They cover squares strictly ahead of a pawn
+//! on its own file and neighboring files.
 //!
 //! Precomputation avoids generating these masks repeatedly
-//! during evaluation. 
-
+//! during evaluation.
 
 use crate::movegen::{FILE_A, FILE_H};
 
 pub(super) const FILE_MASKS: [u64; 8] = generate_file_masks();
+pub(super) const RANK_MASKS: [u64; 8] = generate_rank_masks();
 pub(super) const ADJACENT_FILE_MASKS: [u64; 8] = generate_adjacent_file_masks();
+pub(super) const PASSED_PAWNS_MASKS: [[u64; 64]; 2] = generate_passed_pawns_masks();
 
-
-const fn generate_file_masks() -> [u64; 8]{
+const fn generate_file_masks() -> [u64; 8] {
     let mut masks = [0u64; 8];
     masks[0] = FILE_A;
     let mut i = 1;
@@ -24,9 +28,18 @@ const fn generate_file_masks() -> [u64; 8]{
     masks
 }
 
+const fn generate_rank_masks() -> [u64; 8] {
+    let mut masks = [0u64; 8];
+    masks[0] = 0x00000000000000FF;
+    let mut i = 1;
+    while i < 8 {
+        masks[i] = masks[0] << i * 8;
+        i += 1;
+    }
+    masks
+}
 
-
-const fn generate_adjacent_file_masks() -> [u64; 8]{
+const fn generate_adjacent_file_masks() -> [u64; 8] {
     let mut masks = [0u64; 8];
     masks[0] = FILE_A << 1;
     masks[7] = FILE_H >> 1;
@@ -36,4 +49,47 @@ const fn generate_adjacent_file_masks() -> [u64; 8]{
         i += 1;
     }
     masks
+}
+
+const fn generate_passed_pawns_masks() -> [[u64; 64]; 2] {
+    let mut result = [[0u64; 64]; 2];
+    let mut j = 0;
+
+    while j < 2 {
+        let mut i = 0;
+
+        while i < 64 {
+            let file = i % 8;
+            let rank = i / 8;
+
+            let files = FILE_MASKS[file] | ADJACENT_FILE_MASKS[file];
+
+            let mut ranks = 0u64;
+
+            if j == 0 {
+                // Black
+                let mut k = 0;
+
+                while k < rank {
+                    ranks |= RANK_MASKS[k];
+                    k += 1;
+                }
+            } else {
+                // White
+                let mut k = rank + 1;
+
+                while k < 8 {
+                    ranks |= RANK_MASKS[k];
+                    k += 1;
+                }
+            }
+
+            result[j][i] = files & ranks;
+            i += 1;
+        }
+
+        j += 1;
+    }
+
+    result
 }

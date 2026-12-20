@@ -14,7 +14,7 @@ use crate::board::GameState;
 use crate::eval::evaluate;
 use crate::movegen::{Flag, Move};
 use crate::search::history::HistoryTable;
-use crate::search::killers::{store_killer, KillerMoves, MAX_PLY};
+use crate::search::killers::{KillerMoves, MAX_PLY, store_killer};
 use crate::tt::TranspositionTable;
 
 use super::negamax::inner_negamax;

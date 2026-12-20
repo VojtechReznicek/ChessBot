@@ -12,7 +12,7 @@
 //! # References
 //! - <https://www.chessprogramming.org/Bishop_Pair>
 
-use crate::board::{GameState, B, b};
+use crate::board::{B, GameState, b};
 
 pub const LIGHT_SQUARES: u64 = 0x55AA55AA55AA55AA;
 pub const DARK_SQUARES: u64 = 0xAA55AA55AA55AA55;

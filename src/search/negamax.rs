@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use crate::board::{GameState, K, SideToMove, k};
 use crate::movegen::{Move, generate_moves};
-use crate::search::history::{update_history, HistoryTable};
+use crate::search::history::{HistoryTable, update_history};
 use crate::search::killers::{KillerMoves, MAX_PLY, store_killer};
 use crate::tt::{NodeType, TranspositionTable};
 
@@ -71,7 +71,7 @@ pub(super) fn inner_negamax(
         &mut moves,
         hash_move,
         killers.get(ply).copied().unwrap_or([None; 2]),
-        Some(history_table)
+        Some(history_table),
     );
     let mut legal_moves = 0;
     let mut best: i32 = -10_000_000;
@@ -113,7 +113,7 @@ pub(super) fn inner_negamax(
             history,
             ply + 1,
             killers,
-            history_table
+            history_table,
         ));
         board.unmake_move(mov, undo);
         history.pop();

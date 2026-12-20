@@ -1,7 +1,10 @@
 //! Static position evaluation.
 //!
-//! Combines material values with middlegame and endgame
-//! piece-square tables using tapered evaluation.
+//! Combines material values, piece-square tables and positional
+//! heuristics for pawn structure and non-pawn pieces.
+//!
+//! Positional heuristics contribute separate middlegame and
+//! endgame scores before tapered interpolation.
 //!
 //! The game phase determines the interpolation between
 //! middlegame and endgame positional scores.
@@ -10,22 +13,22 @@
 //! of the side to move.
 //!
 //! # References
-//! - <https://chessprogramming.org/Piece-Square_Tables>
-//! - <https://chessprogramming.org/Tapered_Eval>
-//!
+//! - <https://www.chessprogramming.org/Evaluation>
+//! - <https://www.chessprogramming.org/Piece-Square_Tables>
+//! - <https://www.chessprogramming.org/Tapered_Eval>
 
 mod pst;
 
+mod masks;
+mod pawns;
+mod pieces;
 #[cfg(test)]
 mod tests;
-mod pieces;
-mod pawns;
-mod masks;
 
-use crate::board::{GameState, SideToMove};
-use crate::eval::pawns::{doubled_pawns, isolated_pawns};
-use crate::eval::pieces::{bishop_pairs};
 use self::pst::{EG_PST, MG_PST};
+use crate::board::{GameState, SideToMove};
+use crate::eval::pawns::{doubled_pawns, isolated_pawns, passed_pawns};
+use crate::eval::pieces::bishop_pairs;
 
 pub const PIECE_VALUES: [i32; 12] = [100, 310, 320, 500, 900, 0, -100, -310, -320, -500, -900, -0];
 
@@ -71,11 +74,11 @@ fn tapered_eval(board: &GameState) -> i32 {
         }
     }
     let phase = board.phase.min(24) as i32;
-    
+
     add_score(&mut mg_value, &mut eg_value, doubled_pawns(board));
     add_score(&mut mg_value, &mut eg_value, bishop_pairs(board));
     add_score(&mut mg_value, &mut eg_value, isolated_pawns(board));
-    
+    add_score(&mut mg_value, &mut eg_value, passed_pawns(board));
 
     (mg_value * phase + eg_value * (24 - phase)) / 24
 }
@@ -83,4 +86,11 @@ fn tapered_eval(board: &GameState) -> i32 {
 fn add_score(mg: &mut i32, eg: &mut i32, score: (i32, i32)) {
     *mg += score.0;
     *eg += score.1;
+}
+
+pub fn color_index(color: SideToMove) -> usize {
+    match color {
+        SideToMove::Black => 0,
+        SideToMove::White => 1,
+    }
 }

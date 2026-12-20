@@ -12,7 +12,7 @@
 use crate::board::{B, GameState, N, P, Q, R};
 use crate::eval::PIECE_VALUES;
 use crate::movegen::{Flag, Move};
-use crate::search::history::{get_history_score, HistoryTable};
+use crate::search::history::{HistoryTable, get_history_score};
 
 const BASIC_CAPTURE_BONUS: i16 = 1000;
 
@@ -44,16 +44,10 @@ fn priority_score(
     }
 
     let score = match mov.flag {
-        Flag::Normal | Flag::DoublePush => {
-            match history_table {
-                Some(table) => get_history_score(
-                    table,
-                    board.side_to_move,
-                    *mov,
-                ),
-                None => 0,
-            }
-        }
+        Flag::Normal | Flag::DoublePush => match history_table {
+            Some(table) => get_history_score(table, board.side_to_move, *mov),
+            None => 0,
+        },
         Flag::Capture => {
             let attacker_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.from)].strict_abs();
             let victim_val = PIECE_VALUES[board.index_pos_to_piece_type(mov.to)].strict_abs();
@@ -108,7 +102,14 @@ pub(super) fn sort_moves(
     history_table: Option<&HistoryTable>,
 ) {
     let mut scores = [0i16; 256];
-    score_moves(board, moves, &mut scores, hash_move, killer_moves, history_table);
+    score_moves(
+        board,
+        moves,
+        &mut scores,
+        hash_move,
+        killer_moves,
+        history_table,
+    );
     insertion_sort(moves, &mut scores);
 }
 

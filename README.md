@@ -21,8 +21,8 @@ This engine is built around bitboard representation, compile-time precomputed at
 
 - **Negamax with alpha-beta pruning** and iterative deepening.
 - **Quiescence search:** Searches captures, promotions, and legal check evasions beyond the nominal search depth to reduce the horizon effect. Uses specialized tactical move generation, stand pat, and a safety depth limit.
-- **Move ordering:** MVV-LVA captures, promotion priorities, transposition table moves, and previous root iteration scores.
-- **Static evaluation:** Material balance and middlegame/endgame piece-square tables (PST) blended using tapered evaluation with an incrementally maintained game phase.
+- **Move ordering:** MVV-LVA captures, promotion priorities, transposition table moves, killer moves, the history heuristic, and previous root iteration scores.
+- **Static evaluation:** Material balance, middlegame/endgame piece-square tables (PST), and positional heuristics for pawn structure and piece coordination. Positional scores are blended using tapered evaluation with an incrementally maintained game phase. Evaluation uses compile-time precomputed bitboard masks.
 
 ### Position Hashing & Transposition Table
 
@@ -73,8 +73,11 @@ src/
 ├── uci.rs             # UCI commands, search worker lifecycle, and ASCII debug mode
 ├── board/             # GameState bitboards, FEN parser, make/unmake, attack detection
 ├── movegen/           # Normal and tactical move generation, attack tables, Perft tests
-├── search/            # Negamax, quiescence search, move ordering, time management
-├── eval/              # Static evaluation, piece-square tables, tapered evaluation
+├── search/            # Negamax, quiescence, move ordering heuristics, time management
+├── eval/              # Material, PST, tapered evaluation, positional heuristics
+│   ├── pawns.rs       # Pawn structure evaluation
+│   ├── pieces.rs      # Positional evaluation of non-pawn pieces
+│   └── masks.rs       # Compile-time evaluation bitboard masks
 ├── tt.rs              # Zobrist-hash transposition table for caching search results
 └── zobrist.rs         # Zobrist hashing and compile-time key generation
 ```
@@ -158,6 +161,9 @@ for methodology and usage instructions. Historical measurements are stored in [p
 
 - [x] Piece-square tables (PST)
 - [x] Tapered evaluation
+- [x] Killer move heuristic
+- [x] History heuristic
+- [x] Basic pawn structure and piece evaluation
 - [ ] Overall better evaluation
 - [ ] UCI search statistics (`info depth`, `score`, `nodes`, `nps`, `pv`)
 - [x] Separate move generator for quiescence search

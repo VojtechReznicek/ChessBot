@@ -18,9 +18,11 @@ pub(super) fn update_history(
     history_table: &mut HistoryTable,
     side_to_move: SideToMove,
     mov: Move,
-    depth: u8
-){
-    if !is_quiet(mov) { return; }
+    depth: u8,
+) {
+    if !is_quiet(mov) {
+        return;
+    }
     let color_index = color_to_index(side_to_move);
     let bonus: i16 = (depth as i16).saturating_pow(2);
     let entry = &mut history_table[color_index][mov.from as usize][mov.to as usize];
@@ -32,7 +34,9 @@ pub(super) fn get_history_score(
     side_to_move: SideToMove,
     mov: Move,
 ) -> i16 {
-    if !is_quiet(mov) { return 0 }
+    if !is_quiet(mov) {
+        return 0;
+    }
     history_table[color_to_index(side_to_move)][mov.from as usize][mov.to as usize]
 }
 

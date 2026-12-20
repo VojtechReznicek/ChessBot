@@ -6,6 +6,7 @@
 //! # Implemented heuristics
 //! - Doubled pawns
 //! - Isolated pawns
+//! - Passed pawns
 //!
 //! Each heuristic returns separate middlegame (MG) and
 //! endgame (EG) scores from White's perspective.
@@ -14,15 +15,17 @@
 //! - <https://www.chessprogramming.org/Pawn_Structure>
 //! - <https://www.chessprogramming.org/Doubled_Pawn>
 //! - <https://www.chessprogramming.org/Isolated_Pawn>
+//! - <https://www.chessprogramming.org/Passed_Pawn>
 
-use crate::board::{p, GameState, P};
-use crate::eval::masks::{ADJACENT_FILE_MASKS, FILE_MASKS};
+use crate::board::SideToMove::{Black, White};
+use crate::board::{GameState, P, p};
+use crate::eval::color_index;
+use crate::eval::masks::{ADJACENT_FILE_MASKS, FILE_MASKS, PASSED_PAWNS_MASKS};
 
 pub(super) fn doubled_pawns(board: &GameState) -> (i32, i32) {
     let mut doubled = 0i32;
 
     for mask in FILE_MASKS {
-
         let white = (board.bitboards[P] & mask).count_ones().saturating_sub(1);
 
         let black = (board.bitboards[p] & mask).count_ones().saturating_sub(1);
@@ -33,17 +36,37 @@ pub(super) fn doubled_pawns(board: &GameState) -> (i32, i32) {
     (doubled * 15, doubled * 20) // (MG, EG)
 }
 
-
 pub(super) fn isolated_pawns(board: &GameState) -> (i32, i32) {
     let mut isolated = 0i32;
-    for (i, file) in FILE_MASKS.iter().enumerate(){
+    for (i, file) in FILE_MASKS.iter().enumerate() {
         if file & board.bitboards[P] != 0 && ADJACENT_FILE_MASKS[i] & board.bitboards[P] == 0 {
             isolated += (file & board.bitboards[P]).count_ones() as i32;
         }
         if file & board.bitboards[p] != 0 && ADJACENT_FILE_MASKS[i] & board.bitboards[p] == 0 {
             isolated -= (file & board.bitboards[p]).count_ones() as i32;
         }
-
     }
     (isolated * -15, isolated * -10)
+}
+
+pub(super) fn passed_pawns(board: &GameState) -> (i32, i32) {
+    let mut passed = 0i32;
+    let mut white_pawns = board.bitboards[P];
+    let mut black_pawns = board.bitboards[p];
+    while white_pawns != 0 {
+        let square = white_pawns.trailing_zeros() as usize;
+        if PASSED_PAWNS_MASKS[color_index(White)][square] & board.bitboards[p] == 0 {
+            passed += 1
+        }
+        white_pawns &= white_pawns - 1;
+    }
+    while black_pawns != 0 {
+        let square = black_pawns.trailing_zeros() as usize;
+        if PASSED_PAWNS_MASKS[color_index(Black)][square] & board.bitboards[P] == 0 {
+            passed -= 1;
+        }
+        black_pawns &= black_pawns - 1;
+    }
+
+    (passed * 20, passed * 50)
 }
