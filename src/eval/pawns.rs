@@ -68,5 +68,5 @@ pub(super) fn passed_pawns(board: &GameState) -> (i32, i32) {
         black_pawns &= black_pawns - 1;
     }
 
-    (passed * 20, passed * 50)
+    (passed * 10, passed * 30)
 }
