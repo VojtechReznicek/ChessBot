@@ -39,16 +39,11 @@ This engine is built around bitboard representation, compile-time precomputed at
 
 ## Playing Strength
 
-Estimated strength: **around 2040 Elo (v1.4.0)** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
+Estimated strength: **around 2110 Elo (v1.5.0)** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
 
-| Opponent (configured UCI Elo) | Games | Wins | Draws | Losses | ChessBot score |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Stockfish 1700 | 40 | 30 | 2 | 8 | 77.5% |
-| Stockfish 2000 | 40 | 22 | 3 | 15 | 58.75% |
-| Stockfish 2200 | 40 | 11 | 7 | 22 | 36.25% |
-| **Total** | **120** | **63** | **12** | **45** | **57.5%** |
+>This is just an estimated ELO playing strength, NOT an official rating!
 
-*Tested on December 13, 2026.*
+*Tested on December 21, 2026.*
 
 ### Quiescence Search Improvement
 
