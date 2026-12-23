@@ -21,6 +21,7 @@ use crate::board::SideToMove::{Black, White};
 use crate::board::{GameState, P, p};
 use crate::eval::color_index;
 use crate::eval::masks::{ADJACENT_FILE_MASKS, FILE_MASKS, PASSED_PAWNS_MASKS};
+use crate::movegen::{FILE_A, FILE_H};
 
 pub(super) fn doubled_pawns(board: &GameState) -> (i32, i32) {
     let mut doubled = 0i32;
@@ -69,4 +70,23 @@ pub(super) fn passed_pawns(board: &GameState) -> (i32, i32) {
     }
 
     (passed * 10, passed * 30)
+}
+
+
+
+pub(super) fn supported_pawns(board: &GameState) -> (i32, i32) {
+    let mut supported_pawns = 0i32;
+    let white_pawns = board.bitboards[P];
+    let black_pawns = board.bitboards[p];
+
+    let white_attacks_left = (white_pawns & !FILE_A) << 7;
+    let white_attacks_right = (white_pawns & !FILE_H) << 9;
+    supported_pawns += (white_pawns & (white_attacks_left | white_attacks_right)).count_ones() as i32;
+
+    let black_attacks_left = (black_pawns & !FILE_H) >> 7;
+    let black_attacks_right = (black_pawns & !FILE_A) >> 9;
+    supported_pawns -= (black_pawns & (black_attacks_left | black_attacks_right)).count_ones() as i32;
+
+
+    (supported_pawns * 8, supported_pawns * 10)
 }

@@ -27,8 +27,8 @@ mod tests;
 
 use self::pst::{EG_PST, MG_PST};
 use crate::board::{GameState, SideToMove};
-use crate::eval::pawns::{doubled_pawns, isolated_pawns, passed_pawns};
-use crate::eval::pieces::bishop_pairs;
+use crate::eval::pawns::{doubled_pawns, isolated_pawns, passed_pawns, supported_pawns};
+use crate::eval::pieces::{bishop_pairs, rooks_on_open};
 
 pub const PIECE_VALUES: [i32; 12] = [100, 310, 320, 500, 900, 0, -100, -310, -320, -500, -900, -0];
 
@@ -79,6 +79,8 @@ fn tapered_eval(board: &GameState) -> i32 {
     add_score(&mut mg_value, &mut eg_value, bishop_pairs(board));
     add_score(&mut mg_value, &mut eg_value, isolated_pawns(board));
     add_score(&mut mg_value, &mut eg_value, passed_pawns(board));
+    add_score(&mut mg_value, &mut eg_value, rooks_on_open(board));
+    add_score(&mut mg_value, &mut eg_value, supported_pawns(board));
 
     (mg_value * phase + eg_value * (24 - phase)) / 24
 }
