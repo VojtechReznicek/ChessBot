@@ -67,6 +67,11 @@ pub(super) fn rooks_on_open(board: &GameState) -> (i32, i32) {
     (open_rooks * 20 + semi_open_rooks * 12, open_rooks * 10 + semi_open_rooks * 5)
 }
 
+pub(super) fn knight_outposts(board: &GameState) -> (i32, i32) {
+    let mut knight_outposts: i32 = 0;
+    (knight_outposts * 24, knight_outposts * 10)
+}
+
 
 
 // This will be added after Magic bitboards because it needs genrated moves and would slow down the engine too much at this point

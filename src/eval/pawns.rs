@@ -75,7 +75,7 @@ pub(super) fn passed_pawns(board: &GameState) -> (i32, i32) {
 
 
 pub(super) fn supported_pawns(board: &GameState) -> (i32, i32) {
-    let mut supported_pawns = 0i32;
+    let mut supported_pawns: i32 = 0;
     let white_pawns = board.bitboards[P];
     let black_pawns = board.bitboards[p];
 
@@ -90,3 +90,21 @@ pub(super) fn supported_pawns(board: &GameState) -> (i32, i32) {
 
     (supported_pawns * 8, supported_pawns * 10)
 }
+
+pub(super) fn connected_pawns(board: &GameState) -> (i32, i32) {
+    let mut connected_pawns = 0;
+    let white_pawns = board.bitboards[P];
+    let black_pawns = board.bitboards[p];
+
+    let white_adjacent_left = (white_pawns & !FILE_A) >> 1;
+    let white_adjacent_right = (white_pawns & !FILE_H) << 1;
+    connected_pawns += (white_pawns & (white_adjacent_left | white_adjacent_right)).count_ones() as i32;
+
+
+    let black_adjacent_left = (black_pawns & !FILE_A) >> 1;
+    let black_adjacent_right = (black_pawns & !FILE_H) << 1;
+    connected_pawns -= (black_pawns & (black_adjacent_left | black_adjacent_right)).count_ones() as i32;
+
+    (connected_pawns * 4, connected_pawns * 5)
+}
+
