@@ -102,9 +102,7 @@ const fn generate_future_pawn_attackers() -> [[u64; 64]; 2] {
     while i < 64 {
         let target = 1u64 << i;
 
-        let attackers =
-            ((target & !FILE_A) >> 9) |
-                ((target & !FILE_H) >> 7);
+        let attackers = ((target & !FILE_A) >> 9) | ((target & !FILE_H) >> 7);
 
         let single_push = (attackers >> 8) & !RANK_MASKS[0];
         let double_push = (attackers >> 16) & RANK_2;

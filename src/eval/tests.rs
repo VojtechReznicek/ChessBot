@@ -3,8 +3,13 @@
 use crate::board::GameState;
 
 use super::evaluate;
-use super::pawns::{doubled_pawns, isolated_pawns};
-use super::pieces::bishop_pairs;
+use super::pawns::{
+    doubled_pawns, isolated_pawns, passed_pawns,
+    supported_pawns, connected_pawns,
+};
+use super::pieces::{
+    bishop_pairs, rooks_on_open, knight_outposts,
+};
 
 #[test]
 fn test_startpos() {
@@ -89,5 +94,160 @@ fn test_isolated_pawns() {
     for (fen, expected) in cases {
         let board = GameState::fen(fen);
         assert_eq!(isolated_pawns(&board), expected, "FEN: {fen}");
+    }
+}
+
+#[test]
+fn test_passed_pawns() {
+    let cases = [
+        // No pawns
+        ("4k3/8/8/8/8/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // White passed pawn
+        ("4k3/8/8/8/3P4/8/8/4K3 w - - 0 1", (10, 30)),
+
+        // Black passed pawn
+        ("4k3/8/8/3p4/8/8/8/4K3 w - - 0 1", (-10, -30)),
+
+        // Opposing pawns blocking each other
+        ("4k3/8/8/3p4/3P4/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // Enemy pawn on an adjacent file
+        ("4k3/8/2p5/8/3P4/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // Two white passed pawns
+        ("4k3/8/8/8/P6P/8/8/4K3 w - - 0 1", (20, 60)),
+
+        // Both sides have a passed pawn
+        ("4k3/8/8/3P4/3p4/8/8/4K3 w - - 0 1", (0, 0)),
+    ];
+
+    for (fen, expected) in cases {
+        let board = GameState::fen(fen);
+        assert_eq!(passed_pawns(&board), expected, "FEN: {fen}");
+    }
+}
+
+#[test]
+fn test_rooks_on_open() {
+    let cases = [
+        // White rook on an open file
+        ("4k3/8/8/8/8/8/8/3RK3 w - - 0 1", (20, 10)),
+
+        // White rook on a semi-open file
+        ("4k3/3p4/8/8/8/8/8/3RK3 w - - 0 1", (12, 5)),
+
+        // White rook blocked by a friendly pawn
+        ("4k3/8/8/8/8/8/3P4/3RK3 w - - 0 1", (0, 0)),
+
+        // Black rook on an open file
+        ("3rk3/8/8/8/8/8/8/4K3 w - - 0 1", (-20, -10)),
+
+        // Black rook on a semi-open file
+        ("3rk3/8/8/8/8/8/3P4/4K3 w - - 0 1", (-12, -5)),
+
+        // Two white rooks on the same open file
+        ("4k3/8/8/8/8/3R4/8/3RK3 w - - 0 1", (40, 20)),
+
+        // Both sides have a rook on an open file
+        ("3rk3/8/8/8/8/8/8/3RK3 w - - 0 1", (0, 0)),
+    ];
+
+    for (fen, expected) in cases {
+        let board = GameState::fen(fen);
+        assert_eq!(rooks_on_open(&board), expected, "FEN: {fen}");
+    }
+}
+
+#[test]
+fn test_supported_pawns() {
+    let cases = [
+        // Unsupported pawn
+        ("4k3/8/8/8/3P4/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // Supported white pawn
+        ("4k3/8/8/8/3P4/2P5/8/4K3 w - - 0 1", (8, 10)),
+
+        // Supported black pawn
+        ("4k3/8/2p5/3p4/8/8/8/4K3 w - - 0 1", (-8, -10)),
+
+        // Pawn supported by two pawns, counted once
+        ("4k3/8/8/8/3P4/2P1P3/8/4K3 w - - 0 1", (8, 10)),
+
+        // Pawn chain with two supported pawns
+        ("4k3/8/8/4P3/3P4/2P5/8/4K3 w - - 0 1", (16, 20)),
+
+        // No support across board edges
+        ("4k3/8/8/8/P7/8/7P/4K3 w - - 0 1", (0, 0)),
+    ];
+
+    for (fen, expected) in cases {
+        let board = GameState::fen(fen);
+        assert_eq!(supported_pawns(&board), expected, "FEN: {fen}");
+    }
+}
+
+#[test]
+fn test_connected_pawns() {
+    let cases = [
+        // Single pawn
+        ("4k3/8/8/8/3P4/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // Two horizontally connected white pawns
+        ("4k3/8/8/8/2PP4/8/8/4K3 w - - 0 1", (8, 10)),
+
+        // Two horizontally connected black pawns
+        ("4k3/8/8/2pp4/8/8/8/4K3 w - - 0 1", (-8, -10)),
+
+        // Three connected pawns, each counted once
+        ("4k3/8/8/8/2PPP3/8/8/4K3 w - - 0 1", (12, 15)),
+
+        // Diagonal support is not horizontal connection
+        ("4k3/8/8/8/3P4/2P5/8/4K3 w - - 0 1", (0, 0)),
+
+        // No connection across board edges
+        ("4k3/8/8/8/8/P7/7P/4K3 w - - 0 1", (0, 0)),
+    ];
+
+    for (fen, expected) in cases {
+        let board = GameState::fen(fen);
+        assert_eq!(connected_pawns(&board), expected, "FEN: {fen}");
+    }
+}
+
+#[test]
+fn test_knight_outposts() {
+    let cases = [
+        // White knight outpost on d5
+        ("4k3/8/8/3N4/2P5/8/8/4K3 w - - 0 1", (24, 10)),
+
+        // Black knight outpost on d4
+        ("4k3/8/8/2p5/3n4/8/8/4K3 w - - 0 1", (-24, -10)),
+
+        // Knight without pawn support
+        ("4k3/8/8/3N4/8/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // Supported knight on a rank that is too low
+        ("4k3/8/8/8/8/3N4/2P5/4K3 w - - 0 1", (0, 0)),
+
+        // White outpost threatened by a future single push
+        ("4k3/2p5/8/3N4/2P5/8/8/4K3 w - - 0 1", (0, 0)),
+
+        // Black outpost threatened by a future single push
+        ("4k3/8/8/2p5/3n4/8/2P5/4K3 w - - 0 1", (0, 0)),
+
+        // White outpost threatened by a future double push
+        ("4k3/4p3/8/8/3N4/2P5/8/4K3 w - - 0 1", (0, 0)),
+
+        // Black outpost threatened by a future double push
+        ("4k3/8/2p5/3n4/8/8/4P3/4K3 w - - 0 1", (0, 0)),
+
+        // Knight outpost on the A file
+        ("4k3/8/8/8/N7/1P6/8/4K3 w - - 0 1", (24, 10)),
+    ];
+
+    for (fen, expected) in cases {
+        let board = GameState::fen(fen);
+        assert_eq!(knight_outposts(&board), expected, "FEN: {fen}");
     }
 }
