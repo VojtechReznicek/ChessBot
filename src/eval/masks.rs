@@ -16,7 +16,7 @@ pub(super) const FILE_MASKS: [u64; 8] = generate_file_masks();
 pub(super) const RANK_MASKS: [u64; 8] = generate_rank_masks();
 pub(super) const ADJACENT_FILE_MASKS: [u64; 8] = generate_adjacent_file_masks();
 pub(super) const PASSED_PAWNS_MASKS: [[u64; 64]; 2] = generate_passed_pawns_masks();
-pub(super) const PAWNS_ATTACKS: [u64; 64] = generate_pawns_attacks();
+pub(super) const FUTURE_PAWN_ATTACKERS: [[u64; 64]; 2] = generate_future_pawn_attackers();
 
 const fn generate_file_masks() -> [u64; 8] {
     let mut masks = [0u64; 8];
@@ -95,29 +95,30 @@ const fn generate_passed_pawns_masks() -> [[u64; 64]; 2] {
     result
 }
 
-const fn generate_pawns_attacks() -> [u64; 64] {
-    let mut attacks_masks: [u64; 64] = [0u64; 64];
+const fn generate_future_pawn_attackers() -> [[u64; 64]; 2] {
+    let mut masks = [[0u64; 64]; 2];
 
-    let mut i: usize = 0;
+    let mut i = 0;
     while i < 64 {
-        let pawn_mask = 1u64 << i;
-        if pawn_mask & FILE_A == 0 && pawn_mask & FILE_H == 0 {
-            attacks_masks[i] = pawn_mask << 7 | pawn_mask << 9;
-        }
-        else if pawn_mask & FILE_A != 0 {
-            attacks_masks[i] = pawn_mask << 9;
-        }
-        else if pawn_mask & FILE_H != 0 {
-            attacks_masks[i] = pawn_mask << 7;
-        }
+        let target = 1u64 << i;
 
+        let attackers =
+            ((target & !FILE_A) >> 9) |
+                ((target & !FILE_H) >> 7);
 
-        attacks_masks[i] = attacks_masks[i] << 8;
-        if pawn_mask & RANK_2 != 0 { // Can do double push
-            attacks_masks[i] |= attacks_masks[i] << 8;
-        }
+        let single_push = (attackers >> 8) & !RANK_MASKS[0];
+        let double_push = (attackers >> 16) & RANK_2;
+
+        masks[1][i] = single_push | double_push;
+
         i += 1;
     }
 
-    attacks_masks
+    i = 0;
+    while i < 64 {
+        masks[0][i] = masks[1][i ^ 56].swap_bytes();
+        i += 1;
+    }
+
+    masks
 }

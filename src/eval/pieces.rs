@@ -12,8 +12,9 @@
 //! # References
 //! - <https://www.chessprogramming.org/Bishop_Pair>
 
-use crate::board::{b, GameState, B, R, p, P, r};
-use crate::eval::masks::FILE_MASKS;
+use crate::board::{b, GameState, B, R, p, P, r, N, n};
+use crate::eval::masks::{FILE_MASKS, FUTURE_PAWN_ATTACKERS, RANK_MASKS};
+use crate::movegen::{FILE_A, FILE_H};
 
 pub const LIGHT_SQUARES: u64 = 0x55AA55AA55AA55AA;
 pub const DARK_SQUARES: u64 = 0xAA55AA55AA55AA55;
@@ -68,13 +69,48 @@ pub(super) fn rooks_on_open(board: &GameState) -> (i32, i32) {
 }
 
 pub(super) fn knight_outposts(board: &GameState) -> (i32, i32) {
-    let mut knight_outposts: i32 = 0;
+    let mut knight_outposts = 0i32;
+
+    let white_pawns = board.bitboards[P];
+    let black_pawns = board.bitboards[p];
+
+    let white_support = ((white_pawns & !FILE_A) << 7) | ((white_pawns & !FILE_H) << 9);
+
+    let black_support = ((black_pawns & !FILE_H) >> 7) | ((black_pawns & !FILE_A) >> 9);
+
+    let white_ranks = RANK_MASKS[3] | RANK_MASKS[4] | RANK_MASKS[5];
+    let black_ranks = RANK_MASKS[2] | RANK_MASKS[3] | RANK_MASKS[4];
+
+    let mut white_knights = board.bitboards[N] & white_support & white_ranks;
+
+    let mut black_knights = board.bitboards[n] & black_support & black_ranks;
+
+    while white_knights != 0 {
+        let square = white_knights.trailing_zeros() as usize;
+
+        if FUTURE_PAWN_ATTACKERS[0][square] & black_pawns == 0 {
+            knight_outposts += 1;
+        }
+
+        white_knights &= white_knights - 1;
+    }
+
+    while black_knights != 0 {
+        let square = black_knights.trailing_zeros() as usize;
+
+        if FUTURE_PAWN_ATTACKERS[1][square] & white_pawns == 0 {
+            knight_outposts -= 1;
+        }
+
+        black_knights &= black_knights - 1;
+    }
+
     (knight_outposts * 24, knight_outposts * 10)
 }
 
 
 
-// This will be added after Magic bitboards because it needs genrated moves and would slow down the engine too much at this point
+// This will be added after Magic bitboards because it needs generated moves and would slow down the engine too much at this point
 /*
 pub(super) fn mobility(board: &GameState) -> (i32, i32) {
     let mut knight_squares = 0;
