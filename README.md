@@ -21,8 +21,10 @@ This engine is built around bitboard representation, compile-time precomputed at
 
 - **Negamax with alpha-beta pruning** and iterative deepening.
 - **Quiescence search:** Searches captures, promotions, and legal check evasions beyond the nominal search depth to reduce the horizon effect. Uses specialized tactical move generation, stand pat, and a safety depth limit.
-- **Move ordering:** MVV-LVA captures, promotion priorities, transposition table moves, killer moves, the history heuristic, and previous root iteration scores.
+- **Move ordering:** MVV-LVA captures, promotion priorities, transposition table moves, killer moves, the history heuristic, and previous root iteration scores. Uses insertion sort with stack-allocated move scores.
 - **Static evaluation:** Material balance, middlegame/endgame piece-square tables (PST), and positional heuristics for pawn structure and piece coordination. Positional scores are blended using tapered evaluation with an incrementally maintained game phase. Evaluation uses compile-time precomputed bitboard masks.
+- **Pawn structure:** Doubled, isolated, passed, pawn-supported, and horizontally connected pawns.
+- **Piece evaluation:** Bishop pair, rooks on open and semi-open files, and pawn-supported knight outposts evaluated using potential enemy pawn attacks after a single or double push.
 
 ### Position Hashing & Transposition Table
 
@@ -34,29 +36,27 @@ This engine is built around bitboard representation, compile-time precomputed at
 - Dynamic time allocation based on remaining clock and increment.
 - Dedicated search worker and atomic stop signal; the search itself is single-threaded.
 - Fixed-depth, time-controlled, and infinite search modes, with interruption support.
+- **UCI search statistics:** Reports `depth`, `seldepth`, `score cp`, `nodes`, `time`, and `nps` after each completed iterative deepening iteration. Selective depth includes quiescence search; mate scores are currently omitted.
 
 ---
 
-## Playing Strength
+## Playing strength
 
-Estimated strength: **around 2110 Elo (v1.5.0)** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
+Estimated strength: **around 2170 Elo** relative to strength-limited Stockfish configurations in a time-controlled Cute Chess gauntlet.
 
->This is just an estimated ELO playing strength, NOT an official rating!
+The benchmark consisted of 150 games with two-sided adjudication.
 
-*Tested on December 21, 2026.*
+| Opponent | Wins | Draws | Losses | Score |
+| :--- | ---: | ---: | ---: | ---: |
+| Stockfish 2100 | 26 | 10 | 14 | 62.0% |
+| Stockfish 2200 | 22 | 5 | 23 | 49.0% |
+| Stockfish 2300 | 12 | 4 | 34 | 28.0% |
+| **Total** | **60** | **19** | **71** | **46.3%** |
 
-### Quiescence Search Improvement
+> This is just an estimated ELO playing strength, NOT an official rating!
 
-A separate 50-game time-controlled match conducted on December 5, 2026, when quiescence search was introduced, produced:
+*Tested on December 27, 2026.*
 
-| Metric | Result |
-| :--- | ---: |
-| Wins / draws / losses | 24 / 18 / 8 |
-| Score | 66.0% |
-| Estimated Elo difference | +115.2 ± 80.4 |
-| Likelihood of superiority | 99.8% |
-
-These are benchmark-specific estimates, not official ratings. Stockfish's configured UCI Elo is not necessarily its actual strength at the tested time control.
 
 ---
 
@@ -69,6 +69,7 @@ src/
 ├── board/             # GameState bitboards, FEN parser, make/unmake, attack detection
 ├── movegen/           # Normal and tactical move generation, attack tables, Perft tests
 ├── search/            # Negamax, quiescence, move ordering heuristics, time management
+│   └── info.rs        # Search statistics and callback data
 ├── eval/              # Material, PST, tapered evaluation, positional heuristics
 │   ├── pawns.rs       # Pawn structure evaluation
 │   ├── pieces.rs      # Positional evaluation of non-pawn pieces
@@ -104,7 +105,7 @@ The compiled executable will be generated at `target/release/ChessBot` (or `Ches
 
 ### Running Tests
 
-To run the unit tests and Perft verification suite (release mode is recommended for speed):
+To run the unit tests, including positional evaluation tests, and Perft verification suite (release mode is recommended for speed):
 
 ```bash
 cargo test --release
@@ -160,7 +161,8 @@ for methodology and usage instructions. Historical measurements are stored in [p
 - [x] History heuristic
 - [x] Basic pawn structure and piece evaluation
 - [ ] Overall better evaluation
-- [ ] UCI search statistics (`info depth`, `score`, `nodes`, `nps`, `pv`)
+- [x] UCI search statistics (`depth`, `seldepth`, `score cp`, `nodes`, `time`, `nps`)
+- [ ] UCI mate scores (`score mate`) and principal variation (`pv`)
 - [x] Separate move generator for quiescence search
 - [ ] Magic bitboards
 - [ ] Further move ordering and search optimizations
