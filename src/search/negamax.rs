@@ -39,11 +39,12 @@ pub(super) fn inner_negamax(
     killers: &mut KillerMoves,
     history_table: &mut HistoryTable,
 ) -> i32 {
+    time.seldepth = time.seldepth.max(ply);
     if is_draw(board, history) {
         return 0;
     }
     if depth == 0 {
-        return quiescence_search(board, alpha, beta, time, history, 0);
+        return quiescence_search(board, alpha, beta, time, history, 0, ply);
     }
 
     let mut hash_move: Option<Move> = None;
@@ -192,6 +193,7 @@ pub fn root_negamax(
         nodes_passed: 0,
         stopped: false,
         stop_signal: stop_signal,
+        seldepth: 0,
     };
 
     transposition_table.new_search();
@@ -222,6 +224,7 @@ pub fn root_negamax(
     let mut histpry_table: HistoryTable = [[[0; 64]; 64]; 2];
 
     for i in 1..=depth {
+        time.seldepth = 0;
         best = -10_000_000;
         alpha = -10_000_000;
         best_depth_move = None;
@@ -280,7 +283,7 @@ pub fn root_negamax(
             if let Some(m) = best_depth_move {
                 transposition_table.store(board.hash, i as u8, best, NodeType::Exact, Some(m));
 
-                report(SearchInfo { depth: i, score: best, nodes: time.nodes_passed, elapsed: time.start.elapsed(), });
+                report(SearchInfo { depth: i, seldepth: time.seldepth, score: best, nodes: time.nodes_passed, elapsed: time.start.elapsed()});
             }
         } else {
             break;

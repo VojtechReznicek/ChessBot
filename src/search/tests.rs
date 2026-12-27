@@ -51,6 +51,7 @@ fn bench_move_ordering() {
             nodes_passed: 0,
             stopped: false,
             stop_signal: Arc::new(AtomicBool::new(false)),
+            seldepth: 0,
         };
 
         let mut transposition_table: TranspositionTable = TranspositionTable::with_size_mb(64);
@@ -100,6 +101,7 @@ fn run_qsearch(fen: &str) -> (i32, i32, u64) {
         nodes_passed: 0,
         stopped: false,
         stop_signal: Arc::new(AtomicBool::new(false)),
+        seldepth: 0,
     };
 
     let score = quiescence_search(
@@ -108,6 +110,7 @@ fn run_qsearch(fen: &str) -> (i32, i32, u64) {
         10_000_000,
         &mut time,
         &mut history,
+        0,
         0,
     );
 

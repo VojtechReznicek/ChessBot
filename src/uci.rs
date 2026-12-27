@@ -239,13 +239,13 @@ fn report_info(info: SearchInfo) {
 
     if info.score.abs() < 100_000 {
         println!(
-            "info depth {} score cp {} nodes {} time {} nps {}",
-            info.depth, info.score, info.nodes, ms, nps
+            "info depth {} seldepth {} score cp {} nodes {} time {} nps {}",
+            info.depth, info.seldepth, info.score, info.nodes, ms, nps
         );
     } else {
         println!(
-            "info depth {} nodes {} time {} nps {}",
-            info.depth, info.nodes, ms, nps
+            "info depth {} seldepth {} nodes {} time {} nps {}",
+            info.depth, info.seldepth, info.nodes, ms, nps
         );
     }
 }

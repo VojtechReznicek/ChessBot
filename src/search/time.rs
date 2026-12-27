@@ -17,4 +17,5 @@ pub(super) struct TimeManagement {
     pub nodes_passed: u64,
     pub stopped: bool,
     pub stop_signal: Arc<AtomicBool>,
+    pub seldepth: usize,
 }

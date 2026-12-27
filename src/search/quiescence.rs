@@ -23,7 +23,7 @@ use super::ordering::sort_moves;
 use super::time::TimeManagement;
 use super::utils::{has_legal_move, is_draw, king_is_in_check};
 
-const MAX_QDEPTH: u16 = 16;
+const MAX_QDEPTH: u16 = 32;
 
 pub(super) fn quiescence_search(
     board: &mut GameState,
@@ -32,7 +32,9 @@ pub(super) fn quiescence_search(
     time: &mut TimeManagement,
     history: &mut Vec<u64>,
     qdepth: u16,
+    ply: usize,
 ) -> i32 {
+    time.seldepth = time.seldepth.max(ply);
     time.nodes_passed += 1;
     if time.nodes_passed % 2048 == 0 {
         if time.start.elapsed() >= time.limit || time.stop_signal.load(Ordering::Relaxed) {
@@ -97,7 +99,7 @@ pub(super) fn quiescence_search(
         }
 
         history.push(undo.hash);
-        let candidate = -quiescence_search(board, -beta, -alpha, time, history, qdepth + 1);
+        let candidate = -quiescence_search(board, -beta, -alpha, time, history, qdepth + 1, ply + 1);
 
         board.unmake_move(mov, undo);
         history.pop();
