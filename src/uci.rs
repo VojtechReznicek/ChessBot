@@ -16,7 +16,7 @@ use std::thread::{self, JoinHandle};
 use crate::board::{GameState, SideToMove, index_to_algebraic};
 use crate::eval::evaluate;
 use crate::movegen::{Flag, Move};
-use crate::search::root_negamax;
+use crate::search::{root_negamax, SearchInfo};
 use crate::tt::TranspositionTable;
 
 pub fn parse_uci(
@@ -125,6 +125,7 @@ pub fn parse_uci(
                     &mut search_history,
                     worker_stop,
                     infinite,
+                    report_info,
                 ) {
                     let from_sq = index_to_algebraic(best_move.from);
                     let to_sq = index_to_algebraic(best_move.to);
@@ -227,4 +228,24 @@ pub fn print_board(board: &GameState) {
         println!();
     }
     println!();
+}
+
+
+
+fn report_info(info: SearchInfo) {
+    let ms = info.elapsed.as_millis();
+    let nps = (info.nodes as u128 * 1_000_000_000)
+        / info.elapsed.as_nanos().max(1);
+
+    if info.score.abs() < 100_000 {
+        println!(
+            "info depth {} score cp {} nodes {} time {} nps {}",
+            info.depth, info.score, info.nodes, ms, nps
+        );
+    } else {
+        println!(
+            "info depth {} nodes {} time {} nps {}",
+            info.depth, info.nodes, ms, nps
+        );
+    }
 }

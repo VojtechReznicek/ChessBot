@@ -19,6 +19,7 @@ use crate::board::{GameState, K, SideToMove, k};
 use crate::movegen::{Move, generate_moves};
 use crate::search::history::{HistoryTable, update_history};
 use crate::search::killers::{KillerMoves, MAX_PLY, store_killer};
+use crate::search::SearchInfo;
 use crate::tt::{NodeType, TranspositionTable};
 
 use super::ordering::sort_moves;
@@ -178,6 +179,7 @@ pub fn root_negamax(
     history: &mut Vec<u64>,
     stop_signal: Arc<AtomicBool>,
     infinite: bool,
+    mut report: impl FnMut(SearchInfo),
 ) -> Option<Move> {
     let max_safe_time = limit.saturating_sub(40).max(10);
     let allocated = ((limit / 20) + ((increment / 5) * 3))
@@ -277,6 +279,8 @@ pub fn root_negamax(
         if !time.stopped {
             if let Some(m) = best_depth_move {
                 transposition_table.store(board.hash, i as u8, best, NodeType::Exact, Some(m));
+
+                report(SearchInfo { depth: i, score: best, nodes: time.nodes_passed, elapsed: time.start.elapsed(), });
             }
         } else {
             break;

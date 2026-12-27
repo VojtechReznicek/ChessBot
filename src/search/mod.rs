@@ -18,5 +18,7 @@ mod history;
 mod killers;
 #[cfg(test)]
 mod tests;
+mod info;
 
 pub(crate) use self::negamax::root_negamax;
+pub(crate) use info::SearchInfo;
