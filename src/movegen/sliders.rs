@@ -93,39 +93,9 @@ pub(super) fn generate_bishop_moves(
     while bishops != 0 {
         let bishop_index = bishops.trailing_zeros() as usize;
 
-        let northeast_obstacle =
-            (NORTH_EAST_ATTACKS[bishop_index] & occupancy).trailing_zeros() as usize;
-        let northeast_ray = if northeast_obstacle != 64 {
-            NORTH_EAST_ATTACKS[bishop_index] ^ NORTH_EAST_ATTACKS[northeast_obstacle]
-        } else {
-            NORTH_EAST_ATTACKS[bishop_index]
-        };
+        let all_rays = bishop_attacks_reference(bishop_index, occupancy);
 
-        let northwest_obstacle =
-            (NORTH_WEST_ATTACKS[bishop_index] & occupancy).trailing_zeros() as usize;
-        let northwest_ray = if northwest_obstacle != 64 {
-            NORTH_WEST_ATTACKS[bishop_index] ^ NORTH_WEST_ATTACKS[northwest_obstacle]
-        } else {
-            NORTH_WEST_ATTACKS[bishop_index]
-        };
 
-        let southeast_obstacle =
-            (SOUTH_EAST_ATTACKS[bishop_index] & occupancy).leading_zeros() as usize;
-        let southeast_ray = if southeast_obstacle != 64 {
-            SOUTH_EAST_ATTACKS[bishop_index] ^ SOUTH_EAST_ATTACKS[63 - southeast_obstacle]
-        } else {
-            SOUTH_EAST_ATTACKS[bishop_index]
-        };
-
-        let southwest_obstacle =
-            (SOUTH_WEST_ATTACKS[bishop_index] & occupancy).leading_zeros() as usize;
-        let southwest_ray = if southwest_obstacle != 64 {
-            SOUTH_WEST_ATTACKS[bishop_index] ^ SOUTH_WEST_ATTACKS[63 - southwest_obstacle]
-        } else {
-            SOUTH_WEST_ATTACKS[bishop_index]
-        };
-
-        let all_rays = northeast_ray | northwest_ray | southeast_ray | southwest_ray;
         rays_to_moves(
             bishop_index as u8,
             all_rays,
@@ -138,6 +108,45 @@ pub(super) fn generate_bishop_moves(
         bishops &= bishops - 1;
     }
 }
+
+pub(super) fn bishop_attacks_reference(bishop_index: usize, occupancy: u64) -> u64 {
+    let northeast_obstacle =
+        (NORTH_EAST_ATTACKS[bishop_index] & occupancy).trailing_zeros() as usize;
+    let northeast_ray = if northeast_obstacle != 64 {
+        NORTH_EAST_ATTACKS[bishop_index] ^ NORTH_EAST_ATTACKS[northeast_obstacle]
+    } else {
+        NORTH_EAST_ATTACKS[bishop_index]
+    };
+
+    let northwest_obstacle =
+        (NORTH_WEST_ATTACKS[bishop_index] & occupancy).trailing_zeros() as usize;
+    let northwest_ray = if northwest_obstacle != 64 {
+        NORTH_WEST_ATTACKS[bishop_index] ^ NORTH_WEST_ATTACKS[northwest_obstacle]
+    } else {
+        NORTH_WEST_ATTACKS[bishop_index]
+    };
+
+    let southeast_obstacle =
+        (SOUTH_EAST_ATTACKS[bishop_index] & occupancy).leading_zeros() as usize;
+    let southeast_ray = if southeast_obstacle != 64 {
+        SOUTH_EAST_ATTACKS[bishop_index] ^ SOUTH_EAST_ATTACKS[63 - southeast_obstacle]
+    } else {
+        SOUTH_EAST_ATTACKS[bishop_index]
+    };
+
+    let southwest_obstacle =
+        (SOUTH_WEST_ATTACKS[bishop_index] & occupancy).leading_zeros() as usize;
+    let southwest_ray = if southwest_obstacle != 64 {
+        SOUTH_WEST_ATTACKS[bishop_index] ^ SOUTH_WEST_ATTACKS[63 - southwest_obstacle]
+    } else {
+        SOUTH_WEST_ATTACKS[bishop_index]
+    };
+
+    let all_rays = northeast_ray | northwest_ray | southeast_ray | southwest_ray;
+    all_rays
+}
+
+
 
 fn rays_to_moves(
     my_index: u8,
