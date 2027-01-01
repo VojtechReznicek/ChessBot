@@ -1,0 +1,35 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 3K of event 'cpu-clock:u'
+# Event count (approx.): 3921765190
+#
+# Overhead  Command          Shared Object              Symbol                                                                                                      
+# ........  ...............  .........................  ............................................................................................................
+#
+    25.27%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::eval::evaluate
+    14.07%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::search::ordering::sort_moves
+    13.89%  search::tests::  ChessBot-66ef43872d0d7275  [.] <ChessBot::board::GameState>::make_move
+    11.76%  search::tests::  ChessBot-66ef43872d0d7275  [.] <ChessBot::board::GameState>::is_attacked
+     5.27%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::movegen::sliders::generate_bishop_moves
+     4.94%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::movegen::sliders::generate_rook_moves
+     4.45%  search::tests::  ChessBot-66ef43872d0d7275  [.] <ChessBot::board::GameState>::unmake_move
+     3.71%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::search::tests::bench_move_ordering
+     3.68%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::search::quiescence::quiescence_search
+     3.61%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::movegen::generate_moves_internal
+     2.71%  search::tests::  ChessBot-66ef43872d0d7275  [.] <ChessBot::board::GameState>::index_pos_to_piece_type
+     2.02%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::movegen::leapers::generate_knight_moves
+     1.51%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::movegen::leapers::generate_king_moves
+     1.25%  search::tests::  ChessBot-66ef43872d0d7275  [.] ChessBot::search::negamax::inner_negamax
+     0.69%  search::tests::  libc.so.6                  [.] cfree@GLIBC_2.2.5
+     0.51%  search::tests::  libc.so.6                  [.] malloc
+     0.20%  search::tests::  libc.so.6                  [.] __memset_avx2_unaligned_erms
+     0.13%  search::tests::  ChessBot-66ef43872d0d7275  [.] __rustc::__rust_alloc
+     0.10%  search::tests::  ChessBot-66ef43872d0d7275  [.] __rustc::__rdl_alloc
+
+
+#
+# (Tip: Skip collecting build-id when recording: perf record -B)
+#

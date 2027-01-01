@@ -1,5 +1,7 @@
+use crate::movegen::magics::bishop_attacks;
 use crate::movegen::magics::generator::{find_bishop_magic, generate_occupancies};
 use crate::movegen::magics::masks::BISHOP_OCCUPANCY_MASKS;
+use crate::movegen::sliders::bishop_attacks_reference;
 
 #[test]
 fn test_bishop_occupancy_mask() {
@@ -29,4 +31,23 @@ fn generate_bishop_magics() {
         i += 1;
     }
 
+}
+
+
+#[test]
+fn test_bishop_magic_attacks() {
+    for square in 0..64 {
+        let mask = BISHOP_OCCUPANCY_MASKS[square];
+
+        for occupancy in generate_occupancies(mask) {
+            assert_eq!(bishop_attacks(square, occupancy),
+                bishop_attacks_reference(square, occupancy),
+                "Square: {square}, occupancy: {occupancy:#018X}"
+            );
+
+            let full_occupancy = occupancy | !mask;
+
+            assert_eq!(bishop_attacks(square, full_occupancy), bishop_attacks_reference(square, full_occupancy));
+        }
+    }
 }
