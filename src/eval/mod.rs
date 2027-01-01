@@ -27,7 +27,9 @@ mod tests;
 
 use self::pst::{EG_PST, MG_PST};
 use crate::board::{GameState, SideToMove};
-use crate::eval::pawns::{connected_pawns, doubled_pawns, isolated_pawns, passed_pawns, supported_pawns};
+use crate::eval::pawns::{
+    connected_pawns, doubled_pawns, isolated_pawns, passed_pawns, supported_pawns,
+};
 use crate::eval::pieces::{bishop_pairs, knight_outposts, rooks_on_open};
 
 pub const PIECE_VALUES: [i32; 12] = [100, 310, 320, 500, 900, 0, -100, -310, -320, -500, -900, -0];

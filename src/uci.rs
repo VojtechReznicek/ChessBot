@@ -16,7 +16,7 @@ use std::thread::{self, JoinHandle};
 use crate::board::{GameState, SideToMove, index_to_algebraic};
 use crate::eval::evaluate;
 use crate::movegen::{Flag, Move};
-use crate::search::{root_negamax, SearchInfo};
+use crate::search::{SearchInfo, root_negamax};
 use crate::tt::TranspositionTable;
 
 pub fn parse_uci(
@@ -230,12 +230,9 @@ pub fn print_board(board: &GameState) {
     println!();
 }
 
-
-
 fn report_info(info: SearchInfo) {
     let ms = info.elapsed.as_millis();
-    let nps = (info.nodes as u128 * 1_000_000_000)
-        / info.elapsed.as_nanos().max(1);
+    let nps = (info.nodes as u128 * 1_000_000_000) / info.elapsed.as_nanos().max(1);
 
     if info.score.abs() < 100_000 {
         println!(

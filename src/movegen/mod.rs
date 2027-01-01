@@ -17,9 +17,9 @@ pub(crate) mod movespreloader;
 mod pawns;
 mod sliders;
 
+mod magics;
 #[cfg(test)]
 mod tests;
-mod magics;
 
 use crate::board::{B, GameState, K, N, P, Q, R, b, k, n, p, q, r};
 

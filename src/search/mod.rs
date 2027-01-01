@@ -15,10 +15,10 @@ mod time;
 mod utils;
 
 mod history;
+mod info;
 mod killers;
 #[cfg(test)]
 mod tests;
-mod info;
 
 pub(crate) use self::negamax::root_negamax;
 pub(crate) use info::SearchInfo;

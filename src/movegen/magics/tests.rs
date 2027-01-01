@@ -30,9 +30,7 @@ fn generate_bishop_magics() {
         println!("0x{:016X},", magics[i]);
         i += 1;
     }
-
 }
-
 
 #[test]
 fn test_bishop_magic_attacks() {
@@ -40,14 +38,18 @@ fn test_bishop_magic_attacks() {
         let mask = BISHOP_OCCUPANCY_MASKS[square];
 
         for occupancy in generate_occupancies(mask) {
-            assert_eq!(bishop_attacks(square, occupancy),
+            assert_eq!(
+                bishop_attacks(square, occupancy),
                 bishop_attacks_reference(square, occupancy),
                 "Square: {square}, occupancy: {occupancy:#018X}"
             );
 
             let full_occupancy = occupancy | !mask;
 
-            assert_eq!(bishop_attacks(square, full_occupancy), bishop_attacks_reference(square, full_occupancy));
+            assert_eq!(
+                bishop_attacks(square, full_occupancy),
+                bishop_attacks_reference(square, full_occupancy)
+            );
         }
     }
 }

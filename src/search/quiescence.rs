@@ -99,7 +99,8 @@ pub(super) fn quiescence_search(
         }
 
         history.push(undo.hash);
-        let candidate = -quiescence_search(board, -beta, -alpha, time, history, qdepth + 1, ply + 1);
+        let candidate =
+            -quiescence_search(board, -beta, -alpha, time, history, qdepth + 1, ply + 1);
 
         board.unmake_move(mov, undo);
         history.pop();

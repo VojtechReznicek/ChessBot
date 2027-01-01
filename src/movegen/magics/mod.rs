@@ -1,16 +1,17 @@
-use std::sync::OnceLock;
 use crate::movegen::magics::constants::BISHOP_MAGICS;
 use crate::movegen::magics::generator::generate_occupancies;
 use crate::movegen::magics::masks::BISHOP_OCCUPANCY_MASKS;
 use crate::movegen::sliders::bishop_attacks_reference;
+use std::sync::OnceLock;
 
+mod constants;
+mod generator;
 mod masks;
 #[cfg(test)]
 mod tests;
-mod generator;
-mod constants;
 
-const BISHOP_ENTRIES: [MagicEntry; 64] = generate_magic_entries(&BISHOP_OCCUPANCY_MASKS, &BISHOP_MAGICS);
+const BISHOP_ENTRIES: [MagicEntry; 64] =
+    generate_magic_entries(&BISHOP_OCCUPANCY_MASKS, &BISHOP_MAGICS);
 const BISHOP_TABLE_SIZE: usize = 5248;
 static BISHOP_ATTACK_TABLE: OnceLock<[u64; BISHOP_TABLE_SIZE]> = OnceLock::new();
 
@@ -21,7 +22,7 @@ struct MagicEntry {
     shift: u32,
     offset: usize,
 }
-impl MagicEntry{
+impl MagicEntry {
     #[inline]
     fn find_magic_index(&self, occupancy: u64) -> usize {
         let mut res = occupancy;
@@ -59,7 +60,6 @@ const fn generate_magic_entries(masks: &[u64; 64], magics: &[u64; 64]) -> [Magic
     entries
 }
 
-
 fn generate_bishop_attack_table() -> [u64; BISHOP_TABLE_SIZE] {
     let mut table = [0u64; BISHOP_TABLE_SIZE];
 
@@ -77,8 +77,6 @@ fn generate_bishop_attack_table() -> [u64; BISHOP_TABLE_SIZE] {
 
     table
 }
-
-
 
 pub(crate) fn bishop_attacks(square: usize, occupancy: u64) -> u64 {
     let table = BISHOP_ATTACK_TABLE.get_or_init(generate_bishop_attack_table);

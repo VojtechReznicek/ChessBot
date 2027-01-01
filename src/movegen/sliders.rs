@@ -14,8 +14,8 @@ use super::movespreloader::{
 };
 use super::{Flag, Move, MoveGenMode};
 use crate::board::{B, GameState, Q, R, SideToMove, b, q, r};
-use crate::movegen::magics::bishop_attacks;
 use crate::movegen::MoveGenMode::Normal;
+use crate::movegen::magics::bishop_attacks;
 
 pub(super) fn generate_rook_moves(
     board: &GameState,
@@ -96,7 +96,6 @@ pub(super) fn generate_bishop_moves(
 
         let all_rays = bishop_attacks(bishop_index, occupancy);
 
-
         rays_to_moves(
             bishop_index as u8,
             all_rays,
@@ -146,8 +145,6 @@ pub(super) fn bishop_attacks_reference(bishop_index: usize, occupancy: u64) -> u
     let all_rays = northeast_ray | northwest_ray | southeast_ray | southwest_ray;
     all_rays
 }
-
-
 
 fn rays_to_moves(
     my_index: u8,

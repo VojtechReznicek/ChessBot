@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 
 use crate::board::{GameState, K, SideToMove, k};
 use crate::movegen::{Move, generate_moves};
+use crate::search::SearchInfo;
 use crate::search::history::{HistoryTable, update_history};
 use crate::search::killers::{KillerMoves, MAX_PLY, store_killer};
-use crate::search::SearchInfo;
 use crate::tt::{NodeType, TranspositionTable};
 
 use super::ordering::sort_moves;
@@ -283,7 +283,13 @@ pub fn root_negamax(
             if let Some(m) = best_depth_move {
                 transposition_table.store(board.hash, i as u8, best, NodeType::Exact, Some(m));
 
-                report(SearchInfo { depth: i, seldepth: time.seldepth, score: best, nodes: time.nodes_passed, elapsed: time.start.elapsed()});
+                report(SearchInfo {
+                    depth: i,
+                    seldepth: time.seldepth,
+                    score: best,
+                    nodes: time.nodes_passed,
+                    elapsed: time.start.elapsed(),
+                });
             }
         } else {
             break;
