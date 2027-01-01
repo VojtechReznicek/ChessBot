@@ -1,4 +1,4 @@
-use crate::movegen::magics::generator::generate_occupancies;
+use crate::movegen::magics::generator::{find_bishop_magic, generate_occupancies};
 use crate::movegen::magics::masks::BISHOP_OCCUPANCY_MASKS;
 
 #[test]
@@ -14,4 +14,19 @@ fn test_occupancies() {
         generate_occupancies(0b010110),
         vec![0, 2, 4, 6, 16, 18, 20, 22]
     );
+}
+
+#[test]
+#[ignore]
+fn generate_bishop_magics() {
+    let mut state = 0x1234_5678_9ABC_DEF0u64;
+    let mut magics = [0u64; 64];
+
+    let mut i = 0;
+    while i < 64 {
+        magics[i] = find_bishop_magic(i, &mut state);
+        println!("0x{:016X},", magics[i]);
+        i += 1;
+    }
+
 }

@@ -22,12 +22,11 @@ fn random_u64(state: &mut u64) -> u64 {
 }
 
 fn random_sparse_u64(state: &mut u64) -> u64 {
-
     random_u64(state) & random_u64(state) & random_u64(state)
 }
 
 
-fn find_bishop_magic(square: usize, state: &mut u64) -> u64 {
+pub(super) fn find_bishop_magic(square: usize, state: &mut u64) -> u64 {
     let mask = BISHOP_OCCUPANCY_MASKS[square];
     let occupancies = generate_occupancies(mask);
     
